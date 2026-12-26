@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f0a81c">
+<title>Ölboken</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a friendly taproom notebook, confident and warm, made for a thumb on a phone.
+   IDEA: a beer list on a bar's chalk-and-brass menu board crossed with an iPhone app.
+   PICTURE: each beer drawn as its own glass, filled with the style's real colour (SRM), in the right glass shape.
+   COLOUR and TYPE: amber lager as the dominant field, stout brown ink, hop green as the sharp accent; Barlow Condensed + Barlow.
+   LAYOUT: sticky amber header, one scrolling column, iOS tab bar at the bottom, bottom-sheet for each beer. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#120c07);--card:light-dark(#fff,#1c140d);--soft:light-dark(#f6f1e8,#24190f);
+--ink:light-dark(#22160d,#f6ead8);--mute:light-dark(#6e5d4c,#b9a68f);--line:light-dark(#eadfce,#33261a);
+--amber:#f0a81c;--amberInk:#2a1704;--hop:light-dark(#3f7a1e,#8fcf5a);--star:#e9951a;--danger:light-dark(#a3261a,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hop);outline-offset:2px}
+header{position:sticky;top:0;z-index:20;background:var(--amber);color:var(--amberInk);padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.hrow{display:flex;align-items:center;gap:12px;max-width:820px;margin:0 auto}
+header h1{font-size:34px;letter-spacing:.2px;flex:1}
+header small{display:block;font:500 13px Barlow,sans-serif;opacity:.8;margin-top:2px}
+.addb{background:var(--amberInk);color:var(--amber);border:0;border-radius:22px;min-height:44px;padding:0 16px;font-weight:600}
+main{max-width:820px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left)) 24px}
+.sync{font-size:13px;color:var(--mute);margin:0 0 12px}
+.search{width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 14px;font-size:17px;background:var(--soft)}
+.sels{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+select,.inp,textarea{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--card);font-size:16px;width:100%}
+textarea{padding:10px;min-height:96px;resize:vertical}
+.count{color:var(--mute);font-size:14px;margin:4px 0 8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.clear{background:none;border:0;color:var(--hop);font-weight:600;min-height:32px;padding:0}
+.list{list-style:none;margin:0;padding:0}
+.beer{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:0;border-bottom:1px solid var(--line);padding:10px 2px;min-height:76px}
+.beer svg{flex:none}
+.bi{flex:1}
+.bn{font-weight:600;font-size:17px;line-height:1.2}
+.bm{font-size:14px;color:var(--mute);line-height:1.35}
+.br{text-align:right;flex:none;font-size:14px;white-space:nowrap}
+.abv{font-variant-numeric:tabular-nums;color:var(--mute)}
+.st{position:relative;display:inline-block;line-height:1;letter-spacing:1px;white-space:nowrap}
+.st::before{content:"★★★★★";color:var(--line)}
+.st i{position:absolute;inset:0 auto 0 0;overflow:hidden;font-style:normal;color:var(--star)}
+.st i::before{content:"★★★★★"}
+.more{display:block;width:100%;min-height:48px;margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--soft);font-weight:600}
+.sec{margin:22px 0 8px}
+.sec h2{font-size:30px}
+.sec p{margin:4px 0 0;color:var(--mute);max-width:62ch}
+.srow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.srow h3{font-size:21px}
+.srow p{margin:2px 0 6px;font-size:15px}
+.tag{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.link{background:none;border:0;color:var(--hop);font-weight:600;padding:0;min-height:32px}
+details.cty{border-bottom:1px solid var(--line)}
+details.cty summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:52px;font-weight:600;font-size:17px;cursor:pointer}
+details.cty summary::-webkit-details-marker{display:none}
+details.cty summary span{color:var(--mute);font-weight:400;font-size:14px}
+.regs{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 14px}
+.chip{border:1px solid var(--line);background:var(--soft);border-radius:20px;min-height:40px;padding:0 14px;font-size:15px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 18px}
+.stat{background:var(--amber);color:var(--amberInk);border-radius:16px;padding:12px 14px}
+.stat b{display:block;font:700 clamp(30px,8vw,40px)/1 "Barlow Condensed",sans-serif}
+.stat span{font-size:14px}
+.bar{display:grid;grid-template-columns:8.5em 1fr 4.5em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar div{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}
+.bar div i{display:block;height:100%;background:var(--hop);border-radius:6px}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rev{padding:12px 0;border-bottom:1px solid var(--line)}
+.rev .who{font-size:14px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rev p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{background:var(--soft);border-radius:16px;padding:20px;text-align:center;color:var(--mute)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:4px max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;color:var(--mute);text-decoration:none;font-size:12px;font-weight:500}
+nav a svg{width:24px;height:24px}
+nav a.on{color:var(--ink)}
+nav a.on svg{color:var(--star)}
+dialog{border:0;padding:0;width:min(640px,100%);max-height:92dvh;margin:auto auto 0;border-radius:22px 22px 0 0;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(20,12,6,.55)}
+@media(min-width:700px){dialog{margin:auto;border-radius:22px}}
+.sh{padding:8px 18px calc(24px + env(safe-area-inset-bottom))}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:6px auto 4px}
+.shtop{display:flex;justify-content:flex-end;position:sticky;top:0;background:var(--bg);margin:0 -18px;padding:4px 10px;z-index:2}
+.x{border:0;background:var(--soft);border-radius:22px;min-height:40px;min-width:40px;padding:0 14px;font-weight:600}
+.hero{display:flex;gap:16px;align-items:flex-end;background:var(--soft);border-radius:18px;padding:16px}
+.hero h2{font-size:clamp(28px,7vw,40px)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
+.facts div{border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.facts dt{font-size:13px;color:var(--mute)}.facts dd{margin:0;font-weight:600}
+.box{border:2px solid var(--amber);border-radius:18px;padding:14px;margin:16px 0}
+.box h3{font-size:24px;margin-bottom:6px}
+.rate{position:relative;display:inline-block;font-size:44px;line-height:1;letter-spacing:4px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;border-radius:8px}
+.rlab{font-weight:600;margin-left:8px;font-variant-numeric:tabular-nums}
+.sub{display:grid;grid-template-columns:6.5em 1fr;gap:8px;align-items:center;margin:8px 0}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{flex:1;min-width:44px;min-height:40px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:600}
+.seg button.on{background:var(--amber);color:var(--amberInk);border-color:var(--amber)}
+label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.pri{flex:1;min-height:50px;border:0;border-radius:14px;background:var(--hop);color:#fff;font-weight:600;font-size:17px}
+:root[data-theme=dark] .pri{color:#10200a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .pri{color:#10200a}}
+.del{min-height:50px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--danger);padding:0 16px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:22px;font-weight:600;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+a.chip{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+.av{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;font-weight:600;font-size:15px;color:#fff}
+.av.big{width:64px;height:64px;font-size:22px}
+.av.s{width:28px;height:28px;font-size:12px}
+.prow{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.prow .beer{border:0;flex:1}
+.fol{flex:none;min-height:40px;border-radius:20px;padding:0 14px;font-weight:600;border:1px solid var(--hop);background:none;color:var(--hop)}
+.fol.on{background:var(--hop);color:var(--bg)}
+.act{display:flex;gap:12px}
+.act .who{gap:4px}
+.cheer{margin-top:6px;min-height:36px;border-radius:18px;padding:0 14px;border:1px solid var(--line);background:var(--soft);font-weight:600;font-size:14px}
+.cheer.on{background:var(--amber);border-color:var(--amber);color:var(--amberInk)}
+.invite{background:var(--soft);border-radius:18px;padding:14px 16px;margin:10px 0 18px}
+.invite ol{margin:6px 0 10px;padding-left:20px}
+.lk{display:flex;gap:8px}.lk .inp{flex:1}
+.vtag{font-size:12px;font-weight:600;background:var(--hop);color:var(--bg);border-radius:8px;padding:1px 7px}
+.cmp{display:grid;grid-template-columns:1fr 3.2em 3.2em;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.cmp b{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){header h1{font-size:30px}.bar{grid-template-columns:6.5em 1fr 4em}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ölboken">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="config.js"></script>
+</head>
+<body>
+<header><div class="hrow"><div style="flex:1"><h1>Ölboken</h1><small id="sum">Världens öl, sorterade och betygsatta</small></div><button class="addb" id="addBtn" type="button">+ Lägg till öl</button></div></header>
+<main id="main"><p>Laddar ölkatalogen…</p></main>
+<nav id="nav">
+<a href="#utforska" data-v="utforska"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Utforska</a>
+<a href="#stilar" data-v="stilar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4h10l-1 16H7z"/><path d="M16 8h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2.5"/></svg>Katalog</a>
+<a href="#vanner" data-v="vanner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.6c2.6.1 4.4 1.8 5 4.9"/></svg>Vänner</a>
+<a href="#mina" data-v="mina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z"/></svg>Mina betyg</a>
+<a href="#topp" data-v="topp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>Topplista</a>
+</nav>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+/* ---------- Data: stilfamiljer, stilar, länder, öl ---------- */
+const FAM=[
+["lager","Lager","pint","Underjäst öl som jäses kallt och lagras. Rent, krispigt och maltfokuserat – från ljus pilsner till kolsvart schwarzbier."],
+["pale","Ljus & amber ale","pint","Överjästa ales med balans mellan malt och humle: brittisk bitter, amerikansk pale ale, kölsch och altbier."],
+["ipa","IPA","tulip","India Pale Ale i alla former: engelsk, West Coast, hazy New England, dubbel, trippel och kalla varianter."],
+["dark","Porter & stout","pint","Mörka ales med rostad malt: choklad, kaffe och lakrits. Från lätt irländsk stout till imperial och dessertstout."],
+["wheat","Veteöl","weizen","Öl med stor andel vetemalt. Tysk hefeweizen med banan och kryddnejlika, belgisk witbier med koriander och apelsinskal."],
+["belgian","Belgiskt & kloster","tulip","Trappist- och klosteröl, saison och starka belgiska ales med fruktig, kryddig jäst."],
+["sour","Surt & vilt","tulip","Spontanjäst lambik, gueuze, flamländsk röd, gose och moderna fruktsura öl med vildjäst och bakterier."],
+["strong","Starka ales","tulip","Barleywine, old ale och skotsk wee heavy – kraftiga, maltrika öl för långsamt drickande."],
+["special","Special & nordiskt","pint","Rökt öl, julöl, sahti och gotlandsdricka, fatlagrat, fruktöl och alkoholfritt."]];
+const STY=[
+["czpils","lager","Tjeckisk pilsner","#d9a32e","4,2–5,8","30–45","Gyllene och mjukt maltig med kryddig, blommig Saaz-humle. Originalet från Plzeň 1842."],
+["czdark","lager","Tjeckisk mörk lager","#4a1f0b","3,8–5,0","18–34","Tmavé ležák: mörk, mjuk lager med karamell och lätt rostad ton."],
+["depils","lager","Tysk pilsner","#e4bd45","4,4–5,2","22–40","Ljusare och torrare än den tjeckiska, med tydlig beska och krispig avslutning."],
+["helles","lager","Münchner Helles","#e2b23d","4,7–5,4","16–22","Bayersk vardagslager: brödig malt, mjuk, ren och lätt beska."],
+["export","lager","Export / Dortmunder","#d9a535","4,8–6,0","20–30","Något starkare och fylligare ljus lager i balans mellan malt och humle."],
+["keller","lager","Kellerbier / Zwickel","#d39a33","4,5–5,4","20–35","Ofiltrerad, opastöriserad lager från Franken – direkt från källaren."],
+["marzen","lager","Märzen / Oktoberfest","#bb6a22","5,6–6,3","18–24","Amber lager med rostat bröd och karamell, bryggd för Oktoberfest."],
+["vienna","lager","Wienerlager / amber lager","#b0581d","4,5–5,5","18–30","Rödaktig lager med mjuk, rostad malt. Lever vidare i Mexiko och USA."],
+["dunkel","lager","Münchner Dunkel","#6a2e12","4,5–5,6","18–28","Mörk bayersk lager: brödskorpa, nötter och choklad utan brändhet."],
+["schwarz","lager","Schwarzbier","#2a1408","4,4–5,4","20–30","Svart men lätt lager med torr, mild rostad ton."],
+["bock","lager","Bock","#8a3a14","6,3–7,2","20–27","Stark, maltig tysk lager med ursprung i Einbeck."],
+["maibock","lager","Maibock / Helles Bock","#cf8a2a","6,3–7,4","23–35","Ljus bock för våren – maltig men med mer humle."],
+["doppelbock","lager","Doppelbock","#5a250e","7,0–10,0","16–26","\"Flytande bröd\" bryggt av munkar. Mörk frukt, kola och mycket malt."],
+["eisbock","lager","Eisbock","#4a1c0a","9,0–14,0","25–35","Frystkoncentrerad doppelbock, intensiv och alkoholvärmande."],
+["intlager","lager","Internationell ljus lager","#ecca55","4,2–5,3","15–25","Världens mest druckna öl: ljus, kolsyrad, neutral och svalkande."],
+["amlager","lager","Amerikansk lager / light","#f1d670","2,8–5,0","8–18","Mycket ljus lager, ofta med ris eller majs. Light-varianter med färre kalorier."],
+["calcommon","lager","California Common","#a8541c","4,5–5,5","30–45","Lagerjäst jäst varmt – amberfärgad med träig, mintig humle."],
+["balticporter","lager","Baltisk porter","#1f0f07","6,5–9,5","20–40","Stark, mjuk mörk lager från Östersjöländerna: lakrits, plommon och choklad."],
+["blonde","pale","Blonde / golden ale","#e3b23e","3,8–5,5","15–28","Lättdrucken ljus ale med mjuk malt och diskret humle."],
+["kolsch","pale","Kölsch","#e8c24a","4,4–5,2","18–30","Köln-specialitet: ljus, ren ale med vinös fruktighet. Serveras i 20 cl stange."],
+["alt","pale","Altbier","#8c4317","4,3–5,5","25–50","Düsseldorfs koppar-ale: maltig, bitter och lagrad kallt."],
+["bitter","pale","Bitter / Best Bitter","#b46a24","3,2–4,8","25–40","Brittisk pubklassiker från tank, lätt kolsyrad med jordig engelsk humle."],
+["esb","pale","ESB / strong bitter","#a25a20","4,6–6,2","30–50","Fylligare bitter med marmeladig malt och kraftig engelsk humle."],
+["apa","pale","American Pale Ale","#d39331","4,5–6,2","30–50","Citrus, tall och tropisk frukt från amerikansk humle på ljus malt."],
+["amber","pale","Amber / red ale","#9e4a1a","4,5–6,2","25–40","Karamellmaltig amerikansk ale med tydlig humle."],
+["irishred","pale","Irish Red Ale","#93401a","3,8–5,0","18–28","Mjuk irländsk ale med kola och torr, lätt rostad avslutning."],
+["scottish","pale","Scottish Ale","#7a3615","2,5–5,0","10–25","Maltig och mjuk skotsk ale (60/-, 70/-, 80/-) med låg humle."],
+["cream","pale","Cream Ale","#ecd06a","4,2–5,6","8–20","Amerikansk ljus ale, nära släkt med lager. Lätt och söt."],
+["engipa","ipa","Engelsk IPA","#c98428","5,0–7,5","40–60","Den historiska IPA:n: kex-malt, jordig engelsk humle och torr beska."],
+["wcipa","ipa","West Coast IPA","#d18f2c","5,5–7,5","50–70","Klar, torr och bitter med citrus och kåda. Amerikansk humle i centrum."],
+["neipa","ipa","New England / Hazy IPA","#efc254","6,0–9,0","25–60","Grumlig och saftig med låg beska, havre och massiv torrhumling."],
+["sipa","ipa","Session IPA","#ddae42","3,5–5,0","30–50","IPA-arom med lägre alkohol."],
+["dipa","ipa","Dubbel-IPA","#c9802a","7,5–10,0","60–100","Mer av allt: malt, humle och alkohol."],
+["tipa","ipa","Trippel-IPA","#c17826","10,0–12,0","65–120","Extrem IPA. Humlesirap med värme."],
+["coldipa","ipa","Cold IPA","#efcd66","6,0–7,5","40–70","Lagerjäst och ris ger en krispig, mycket torr IPA."],
+["blackipa","ipa","Black IPA","#1e0e06","5,5–9,0","50–90","Svart men utan bränd beska – IPA-humle på mörk malt."],
+["bgipa","ipa","Belgisk IPA","#d49a36","6,2–9,5","50–100","Belgisk jäst möter amerikansk eller europeisk humle."],
+["mild","dark","Mild","#5c2a10","3,0–3,8","10–25","Låg alkohol, mörk och maltig brittisk arbetaröl."],
+["brown","dark","Brown Ale","#5f2a10","4,2–6,2","20–30","Nötig, kolaaktig och mjuk brun ale."],
+["porter","dark","Porter","#2b1409","4,0–6,5","20–40","Londons mörka arbetaröl: choklad, kola och rostad malt."],
+["stout","dark","Irländsk (torr) stout","#12080a","4,0–4,5","25–45","Svart, torr och lätt med rostad korn och krämigt kvävgasskum."],
+["milkstout","dark","Milk / sweet stout","#1a0c06","4,0–6,0","20–40","Laktos ger söt, krämig stout med mjölkchoklad."],
+["oatstout","dark","Oatmeal stout","#1d0e07","4,2–7,5","25–40","Havre ger silkig munkänsla."],
+["fes","dark","Foreign Extra Stout","#160a05","6,3–8,0","50–70","Exportstout för tropikerna – starkare, fruktigare."],
+["impstout","dark","Imperial stout","#0e0604","8,0–14,0","50–90","Rysk imperial: tjock, intensiv, kaffe, mörk frukt och tjära."],
+["pastry","dark","Pastry stout","#140805","9,0–14,0","20–60","Dessertstout med vanilj, kakao, kaka och nötter."],
+["hefe","wheat","Hefeweizen","#e9b744","4,3–5,6","8–15","Grumlig bayersk vete: banan, kryddnejlika och fluffigt skum."],
+["dunkelweizen","wheat","Dunkelweizen","#8a4618","4,3–5,6","10–18","Mörkt veteöl med banan, kola och brödskorpa."],
+["weizenbock","wheat","Weizenbock","#7a3815","6,5–9,0","15–30","Starkt veteöl med mörk frukt och kryddighet."],
+["wit","wheat","Witbier","#f0d97a","4,5–5,5","8–20","Belgiskt vete med koriander och pomeransskal. Ljus och disig."],
+["amwheat","wheat","Amerikanskt veteöl","#e6c25a","4,0–5,5","15–30","Renare veteöl med amerikansk jäst och humle."],
+["saison","belgian","Saison / farmhouse","#e0a53a","3,5–9,5","20–35","Torr, pepprig och fruktig gårdsöl från Vallonien."],
+["single","belgian","Trappist enkel / Patersbier","#e1b043","4,8–6,0","25–45","Munkarnas egen vardagsöl: ljus, torr och humlig."],
+["bgblonde","belgian","Belgisk blond","#e2b341","6,0–7,5","15–30","Gyllene, mjuk och fruktig med lätt kryddighet."],
+["bgpale","belgian","Belgisk pale / speciale","#c37a26","4,8–6,5","20–30","Amber, brödig ale med belgisk jäst."],
+["dubbel","belgian","Dubbel","#6c2a10","6,0–7,6","15–25","Mörk klosteröl med russin, kandisocker och choklad."],
+["tripel","belgian","Tripel","#e5b33e","7,5–9,5","20–40","Gyllene, stark och torr med kryddig jäst och honung."],
+["bgstrong","belgian","Belgisk stark gyllene","#e8bd48","7,5–10,5","22–35","Ljus, mycket kolsyrad och farligt lättdrucken."],
+["quad","belgian","Quadrupel / belgisk mörk stark","#4b1d0b","8,0–12,0","20–35","Klosterölets kung: fikon, kola, kryddor och värme."],
+["bdg","belgian","Bière de garde","#a75c21","6,0–8,5","18–28","Nordfransk lagringsöl, maltig och källarfuktig."],
+["lambic","sour","Lambik","#e4b448","5,0–6,5","0–10","Spontanjäst i Senne-dalen, lagrad på fat. Stilla och syrlig."],
+["gueuze","sour","Gueuze","#e1ad3e","5,0–8,0","0–10","Blandning av ung och gammal lambik, flaskjäst och champagnelik."],
+["fruitlambic","sour","Kriek / fruktlambik","#8e1c22","5,0–7,0","0–10","Lambik lagrad med körsbär, hallon eller andra frukter."],
+["flandersred","sour","Flamländsk röd","#7d2417","4,6–6,5","10–25","Vinös, syrlig röd ale lagrad i stora ekfat (foeders)."],
+["oudbruin","sour","Oud Bruin","#5a2510","4,0–8,0","20–25","Östflamländsk brun ale med syrlighet och mörk frukt."],
+["gose","sour","Gose","#ebd36e","4,2–4,8","5–12","Syrlig vete från Goslar/Leipzig med salt och koriander."],
+["berliner","sour","Berliner Weisse","#f2df8a","2,8–3,8","3–8","Lätt, syrlig vete. Traditionellt med sirap."],
+["fruitsour","sour","Fruktsur / kettle sour","#d65a6a","3,5–6,5","2–15","Modern syrlig öl med massor av frukt."],
+["wild","sour","Amerikansk wild ale","#c9862f","5,0–10,0","5–30","Brettanomyces och bakterier, ofta fatlagrad med frukt."],
+["engbw","strong","Engelskt barleywine","#8e4417","8,0–12,0","35–70","Kola, marmelad och sherry. Ofta lagrad i flera år."],
+["ambw","strong","Amerikanskt barleywine","#9a4a18","8,0–12,0","50–100","Som engelskt men med mycket amerikansk humle."],
+["oldale","strong","Old ale","#6e2d10","5,5–9,0","30–60","Lagrad brittisk stark ale med torkad frukt och oxidation."],
+["wee","strong","Scotch ale / Wee heavy","#5e2510","6,5–10,0","17–35","Kraftigt maltig, kolaaktig skotsk ale."],
+["rauch","special","Rauchbier","#6a2d10","4,8–6,0","20–30","Bambergs rökta öl – bokrökt malt som skinka och lägereld."],
+["julol","special","Julöl","#7a2f12","5,0–8,0","15–35","Nordisk högtidsöl: maltig, ofta mörk, ibland kryddad."],
+["sahti","special","Sahti","#b9772a","7,0–11,0","0–10","Finsk bondöl med enris och bagerijäst, osilad och grumlig."],
+["gotland","special","Gotlandsdricka","#9e5a22","4,0–8,0","10–25","Gotländsk hemmabryggd öl med enris, rökt malt och honung."],
+["kveik","special","Nordisk gårdsöl / kveik","#c88a2e","5,0–9,0","10–30","Norsk kornøl med kveikjäst – jäst varmt och snabbt."],
+["fruitbeer","special","Fruktöl","#c6474e","3,0–7,0","5–20","Öl med frukt eller fruktsaft."],
+["ba","special","Fatlagrat","#3a170a","8,0–15,0","20–80","Lagrad på bourbon-, vin- eller sherryfat. Vanilj, ek och sprit."],
+["alkfri","special","Alkoholfritt","#e4b84a","0,0–0,5","5–60","Öl under 0,5 % – från lager till IPA."],
+["other","special","Övrigt","#b07a30","–","–","Allt som inte passar in någon annanstans."]];
+const CC={SE:["Sverige","Europa"],DK:["Danmark","Europa"],NO:["Norge","Europa"],FI:["Finland","Europa"],IS:["Island","Europa"],EE:["Estland","Europa"],LT:["Litauen","Europa"],PL:["Polen","Europa"],RU:["Ryssland","Europa"],CZ:["Tjeckien","Europa"],DE:["Tyskland","Europa"],AT:["Österrike","Europa"],CH:["Schweiz","Europa"],BE:["Belgien","Europa"],NL:["Nederländerna","Europa"],GB:["Storbritannien","Europa"],IE:["Irland","Europa"],FR:["Frankrike","Europa"],IT:["Italien","Europa"],ES:["Spanien","Europa"],PT:["Portugal","Europa"],GR:["Grekland","Europa"],TR:["Turkiet","Europa"],US:["USA","Nordamerika"],CA:["Kanada","Nordamerika"],MX:["Mexiko","Nordamerika"],JM:["Jamaica","Nordamerika"],BR:["Brasilien","Sydamerika"],AR:["Argentina","Sydamerika"],PE:["Peru","Sydamerika"],JP:["Japan","Asien"],CN:["Kina","Asien"],KR:["Sydkorea","Asien"],TH:["Thailand","Asien"],VN:["Vietnam","Asien"],SG:["Singapore","Asien"],PH:["Filippinerna","Asien"],IN:["Indien","Asien"],LK:["Sri Lanka","Asien"],AU:["Australien","Oceanien"],NZ:["Nya Zeeland","Oceanien"],ZA:["Sydafrika","Afrika"],NA:["Namibia","Afrika"],KE:["Kenya","Afrika"]};
+const RAW=`Norrlands Guld Export|Spendrups|intlager|SE|Dalarna|5.3
+Mariestads Export|Spendrups|export|SE|Dalarna|5.3
+Spendrups Original|Spendrups|intlager|SE|Dalarna|5.2
+Pistonhead Kustom Lager|Brutal Brewing|intlager|SE|Stockholm|5.6
+Pripps Blå|Carlsberg Sverige|intlager|SE|Halland|5.2
+Falcon Export|Carlsberg Sverige|export|SE|Halland|5.2
+Falcon Bayersk|Carlsberg Sverige|dunkel|SE|Halland|5.2
+Carnegie Porter|Carlsberg Sverige|porter|SE|Halland|5.5
+Sofiero Original|Kopparbergs Bryggeri|intlager|SE|Västmanland|5.3
+Åbro Original|Åbro Bryggeri|intlager|SE|Småland|5.3
+Nils Oscar God Lager|Nils Oscar|export|SE|Södermanland|5.3
+Oppigårds Golden Ale|Oppigårds|blonde|SE|Dalarna|5.2
+Oppigårds Amarillo|Oppigårds|apa|SE|Dalarna|5.9
+Avenyn Ale|Dugges|apa|SE|Västra Götaland|5.3
+High Five! IPA|Dugges|wcipa|SE|Västra Götaland|6.5
+Tropic Thunder|Dugges|fruitsour|SE|Västra Götaland|4.5
+Noa Pecan Mud Cake|Omnipollo|pastry|SE|Stockholm|11.0
+Zodiak|Omnipollo|wcipa|SE|Stockholm|6.2
+Fatamorgana|Omnipollo|dipa|SE|Stockholm|8.0
+Nebuchadnezzar|Omnipollo|dipa|SE|Stockholm|8.5
+Mango Feelings|Brewski|neipa|SE|Skåne|6.5
+West Coast IPA|Stigbergets Bryggeri|wcipa|SE|Västra Götaland|6.5
+Amazing Haze|Stigbergets Bryggeri|neipa|SE|Västra Götaland|6.5
+Bedarö Bitter|Nynäshamns Ångbryggeri|bitter|SE|Stockholm|4.5
+Landsort Lager|Nynäshamns Ångbryggeri|helles|SE|Stockholm|4.8
+Carlsberg Pilsner|Carlsberg|intlager|DK|Själland|5.0
+Tuborg Grøn|Carlsberg|intlager|DK|Själland|4.6
+Tuborg Julebryg|Carlsberg|julol|DK|Själland|5.6
+Beer Geek Breakfast|Mikkeller|oatstout|DK|Köpenhamn|7.5
+American Dream|Mikkeller|depils|DK|Köpenhamn|4.6
+Gose to Hollywood|To Øl|gose|DK|Köpenhamn|3.8
+Reparationsbajer|To Øl|apa|DK|Köpenhamn|5.8
+Hr. Frederiksen|Amager Bryghus|impstout|DK|Själland|10.5
+Odense Pilsner|Albani|intlager|DK|Fyn|4.6
+Thy Pilsner|Thisted Bryghus|depils|DK|Jylland|4.6
+India Pale Ale|Nøgne Ø|wcipa|NO|Agder|7.5
+Imperial Stout|Nøgne Ø|impstout|NO|Agder|9.0
+Lucky Jack|Lervig|apa|NO|Rogaland|4.7
+Konrads Stout|Lervig|impstout|NO|Rogaland|10.4
+India Pale Ale|Ægir Bryggeri|wcipa|NO|Vestland|6.5
+Ringnes Pilsner|Ringnes|intlager|NO|Oslo|4.5
+Hansa Pilsner|Hansa Borg|intlager|NO|Vestland|4.5
+Aass Bock|Aass Bryggeri|bock|NO|Buskerud|6.5
+Aass Juleøl|Aass Bryggeri|julol|NO|Buskerud|6.5
+Lapin Kulta|Hartwall|intlager|FI|Lappland|4.5
+Karhu III|Sinebrychoff|intlager|FI|Nyland|4.6
+Koff III|Sinebrychoff|intlager|FI|Nyland|4.5
+Sinebrychoff Porter|Sinebrychoff|balticporter|FI|Nyland|7.2
+Olvi III|Olvi|intlager|FI|Norra Savolax|4.5
+Lammin Sahti|Lammin Sahti|sahti|FI|Egentliga Tavastland|7.5
+Icelandic White Ale|Einstök|wit|IS|Norra Island|5.2
+Icelandic Toasted Porter|Einstök|porter|IS|Norra Island|6.0
+Saku Originaal|Saku|intlager|EE|Harjumaa|4.7
+Öö|Põhjala|balticporter|EE|Tallinn|10.5
+Švyturys Ekstra|Švyturys|export|LT|Klaipėda|5.2
+Żywiec|Żywiec|intlager|PL|Schlesien|5.6
+Żywiec Porter|Żywiec|balticporter|PL|Schlesien|9.5
+Tyskie Gronie|Kompania Piwowarska|intlager|PL|Schlesien|5.2
+Baltika No. 3|Baltika|intlager|RU|S:t Petersburg|4.8
+Pilsner Urquell|Plzeňský Prazdroj|czpils|CZ|Plzeň|4.4
+Gambrinus Originál|Plzeňský Prazdroj|czpils|CZ|Plzeň|4.3
+Budweiser Budvar Original|Budějovický Budvar|czpils|CZ|Sydböhmen|5.0
+Staropramen|Staropramen|intlager|CZ|Prag|5.0
+Kozel Premium|Velkopopovický Kozel|czpils|CZ|Mellersta Böhmen|4.6
+Kozel Černý|Velkopopovický Kozel|czdark|CZ|Mellersta Böhmen|3.8
+Bernard Sváteční ležák|Bernard|czpils|CZ|Vysočina|5.0
+Krušovice Imperial|Krušovice|czpils|CZ|Mellersta Böhmen|5.0
+Únětické 12°|Únětický pivovar|czpils|CZ|Mellersta Böhmen|5.0
+Flekovský tmavý ležák 13°|U Fleků|czdark|CZ|Prag|5.0
+Augustiner Lagerbier Hell|Augustiner-Bräu|helles|DE|Bayern|5.2
+Augustiner Edelstoff|Augustiner-Bräu|export|DE|Bayern|5.6
+Paulaner Münchner Hell|Paulaner|helles|DE|Bayern|4.9
+Paulaner Hefe-Weißbier|Paulaner|hefe|DE|Bayern|5.5
+Paulaner Salvator|Paulaner|doppelbock|DE|Bayern|7.9
+Paulaner Oktoberfest Märzen|Paulaner|marzen|DE|Bayern|5.8
+Hacker-Pschorr Oktoberfest Märzen|Hacker-Pschorr|marzen|DE|Bayern|5.8
+Spaten Münchner Hell|Spaten|helles|DE|Bayern|5.2
+Löwenbräu Original|Löwenbräu|helles|DE|Bayern|5.2
+Hofbräu Original|Hofbräu München|helles|DE|Bayern|5.1
+Hofbräu Dunkel|Hofbräu München|dunkel|DE|Bayern|5.5
+Hofbräu Maibock|Hofbräu München|maibock|DE|Bayern|7.2
+Weihenstephaner Hefeweissbier|Weihenstephan|hefe|DE|Bayern|5.4
+Weihenstephaner Vitus|Weihenstephan|weizenbock|DE|Bayern|7.7
+Schneider Weisse Tap 7|Schneider Weisse|dunkelweizen|DE|Bayern|5.4
+Aventinus|Schneider Weisse|weizenbock|DE|Bayern|8.2
+Aventinus Eisbock|Schneider Weisse|eisbock|DE|Bayern|12.0
+Erdinger Weissbier|Erdinger|hefe|DE|Bayern|5.3
+Erdinger Alkoholfrei|Erdinger|alkfri|DE|Bayern|0.4
+Franziskaner Hefe-Weissbier|Franziskaner|hefe|DE|Bayern|5.0
+Franziskaner Dunkel|Franziskaner|dunkelweizen|DE|Bayern|5.0
+Ayinger Celebrator|Ayinger|doppelbock|DE|Bayern|6.7
+Ayinger Bräuweisse|Ayinger|hefe|DE|Bayern|5.1
+Andechser Doppelbock Dunkel|Kloster Andechs|doppelbock|DE|Bayern|7.1
+Tegernseer Hell|Herzoglich Bayerisches Brauhaus Tegernsee|helles|DE|Bayern|4.8
+Weltenburger Barock Dunkel|Klosterbrauerei Weltenburg|dunkel|DE|Bayern|4.7
+Weltenburger Asam Bock|Klosterbrauerei Weltenburg|doppelbock|DE|Bayern|6.9
+Aecht Schlenkerla Rauchbier Märzen|Schlenkerla|rauch|DE|Franken|5.1
+Mahrs Bräu aU|Mahrs Bräu|keller|DE|Franken|5.2
+St. Georgen Keller Bier|St. Georgen Bräu|keller|DE|Franken|4.9
+Einbecker Ur-Bock Dunkel|Einbecker|bock|DE|Niedersachsen|6.5
+Jever Pilsener|Jever|depils|DE|Niedersachsen|4.9
+Köstritzer Schwarzbier|Köstritzer|schwarz|DE|Thüringen|4.8
+Bitburger Premium Pils|Bitburger|depils|DE|Rheinland-Pfalz|4.8
+Warsteiner Premium|Warsteiner|depils|DE|Nordrhein-Westfalen|4.8
+Krombacher Pils|Krombacher|depils|DE|Nordrhein-Westfalen|4.8
+Veltins Pilsener|Veltins|depils|DE|Nordrhein-Westfalen|4.8
+Beck's|Beck's|depils|DE|Bremen|4.9
+Rothaus Tannenzäpfle|Rothaus|depils|DE|Baden-Württemberg|5.1
+Radeberger Pilsner|Radeberger|depils|DE|Sachsen|4.8
+Früh Kölsch|Cölner Hofbräu Früh|kolsch|DE|Nordrhein-Westfalen|4.8
+Reissdorf Kölsch|Reissdorf|kolsch|DE|Nordrhein-Westfalen|4.8
+Gaffel Kölsch|Gaffel|kolsch|DE|Nordrhein-Westfalen|4.8
+Uerige Alt|Uerige|alt|DE|Nordrhein-Westfalen|4.7
+Füchschen Alt|Brauerei im Füchschen|alt|DE|Nordrhein-Westfalen|4.5
+Berliner Kindl Weisse|Berliner Kindl|berliner|DE|Berlin|3.0
+Leipziger Gose|Bayerischer Bahnhof|gose|DE|Sachsen|4.5
+Clausthaler Original|Clausthaler|alkfri|DE|Hessen|0.4
+Stiegl Goldbräu|Stieglbrauerei|marzen|AT|Salzburg|4.9
+Gösser Märzen|Gösser|marzen|AT|Steiermark|5.2
+Samichlaus Classic|Schloss Eggenberg|doppelbock|AT|Oberösterreich|14.0
+Feldschlösschen Original|Feldschlösschen|intlager|CH|Aargau|4.8
+Westvleteren 12|Sint-Sixtusabdij|quad|BE|Västflandern|10.2
+Westvleteren 8|Sint-Sixtusabdij|dubbel|BE|Västflandern|8.0
+Westvleteren Blond|Sint-Sixtusabdij|single|BE|Västflandern|5.8
+Rochefort 10|Abbaye de Rochefort|quad|BE|Namur|11.3
+Rochefort 8|Abbaye de Rochefort|quad|BE|Namur|9.2
+Rochefort 6|Abbaye de Rochefort|dubbel|BE|Namur|7.5
+Chimay Blå (Grande Réserve)|Chimay|quad|BE|Hainaut|9.0
+Chimay Röd (Première)|Chimay|dubbel|BE|Hainaut|7.0
+Chimay Vit (Tripel)|Chimay|tripel|BE|Hainaut|8.0
+Orval|Abbaye d'Orval|bgpale|BE|Luxemburg (prov.)|6.2
+Westmalle Dubbel|Westmalle|dubbel|BE|Antwerpen|7.0
+Westmalle Tripel|Westmalle|tripel|BE|Antwerpen|9.5
+St. Bernardus Abt 12|St. Bernardus|quad|BE|Västflandern|10.0
+St. Bernardus Tripel|St. Bernardus|tripel|BE|Västflandern|8.0
+Duvel|Duvel Moortgat|bgstrong|BE|Antwerpen|8.5
+Delirium Tremens|Huyghe|bgstrong|BE|Östflandern|8.5
+La Chouffe|Brasserie d'Achouffe|bgstrong|BE|Luxemburg (prov.)|8.0
+Houblon Chouffe|Brasserie d'Achouffe|bgipa|BE|Luxemburg (prov.)|9.0
+Leffe Blonde|Leffe|bgblonde|BE|Namur|6.6
+Leffe Brune|Leffe|dubbel|BE|Namur|6.5
+Hoegaarden Wit|Hoegaarden|wit|BE|Flamländska Brabant|4.9
+Stella Artois|Stella Artois|intlager|BE|Flamländska Brabant|5.0
+Jupiler|Jupiler|intlager|BE|Liège|5.2
+Saison Dupont|Brasserie Dupont|saison|BE|Hainaut|6.5
+Fantôme Saison|Brasserie Fantôme|saison|BE|Luxemburg (prov.)|8.0
+Gueuze 100% Lambic Bio|Cantillon|gueuze|BE|Bryssel|5.0
+Grand Cru Bruocsella|Cantillon|lambic|BE|Bryssel|5.0
+Kriek 100% Lambic|Cantillon|fruitlambic|BE|Bryssel|5.0
+Oude Geuze|3 Fonteinen|gueuze|BE|Flamländska Brabant|6.0
+Oude Geuze Boon|Boon|gueuze|BE|Flamländska Brabant|7.0
+Oude Gueuze Tilquin à l'Ancienne|Gueuzerie Tilquin|gueuze|BE|Vallonska Brabant|6.4
+Lindemans Kriek|Lindemans|fruitlambic|BE|Flamländska Brabant|3.5
+Rodenbach Grand Cru|Rodenbach|flandersred|BE|Västflandern|6.0
+Duchesse de Bourgogne|Verhaeghe|flandersred|BE|Västflandern|6.2
+Liefmans Goudenband|Liefmans|oudbruin|BE|Östflandern|8.0
+Tripel Karmeliet|Bosteels|tripel|BE|Östflandern|8.4
+Pauwel Kwak|Bosteels|bgstrong|BE|Östflandern|8.4
+Gulden Draak|Van Steenberge|quad|BE|Östflandern|10.5
+Brugse Zot Blond|De Halve Maan|bgblonde|BE|Västflandern|6.0
+Straffe Hendrik Quadrupel|De Halve Maan|quad|BE|Västflandern|11.0
+XX Bitter|De Ranke|bgipa|BE|Hainaut|6.2
+Grimbergen Blonde|Grimbergen|bgblonde|BE|Flamländska Brabant|6.7
+Affligem Blond|Affligem|bgblonde|BE|Flamländska Brabant|6.7
+Palm Spéciale Belge|Palm|bgpale|BE|Flamländska Brabant|5.4
+De Koninck|De Koninck|bgpale|BE|Antwerpen|5.2
+Früli Strawberry|Huyghe|fruitbeer|BE|Östflandern|4.1
+Heineken|Heineken|intlager|NL|Sydholland|5.0
+Heineken 0.0|Heineken|alkfri|NL|Sydholland|0.0
+Amstel|Heineken|intlager|NL|Nordholland|5.0
+Grolsch Premium Pilsner|Grolsch|intlager|NL|Overijssel|5.0
+Bavaria Premium|Swinkels|intlager|NL|Nordbrabant|5.0
+Brand Pilsener|Brand|depils|NL|Limburg|5.0
+La Trappe Quadrupel|De Koningshoeven|quad|NL|Nordbrabant|10.0
+Hel & Verdoemenis|De Molen|impstout|NL|Sydholland|10.0
+London Pride|Fuller's|bitter|GB|London|4.1
+Fuller's ESB|Fuller's|esb|GB|London|5.9
+Fuller's Vintage Ale|Fuller's|oldale|GB|London|8.5
+Landlord|Timothy Taylor|bitter|GB|Yorkshire|4.3
+Oatmeal Stout|Samuel Smith|oatstout|GB|Yorkshire|5.0
+Taddy Porter|Samuel Smith|porter|GB|Yorkshire|5.0
+Imperial Stout|Samuel Smith|impstout|GB|Yorkshire|7.0
+Nut Brown Ale|Samuel Smith|brown|GB|Yorkshire|5.0
+Old Peculier|Theakston|oldale|GB|Yorkshire|5.6
+Newcastle Brown Ale|Newcastle|brown|GB|Nordöstra England|4.7
+Greene King IPA|Greene King|bitter|GB|Östra England|3.6
+Marston's Pedigree|Marston's|bitter|GB|Midlands|4.5
+Worthington's White Shield|Worthington's|engipa|GB|Midlands|5.6
+Jaipur|Thornbridge|wcipa|GB|Midlands|5.9
+Black Cat|Moorhouse's|mild|GB|Lancashire|3.4
+Harvest Ale|J.W. Lees|engbw|GB|Manchester|11.5
+Thomas Hardy's Ale|Thomas Hardy|engbw|GB|Sydvästra England|11.7
+Brains SA|Brains|bitter|GB|Wales|4.2
+Punk IPA|BrewDog|wcipa|GB|Skottland|5.4
+Elvis Juice|BrewDog|wcipa|GB|Skottland|6.5
+Hazy Jane|BrewDog|neipa|GB|Skottland|5.0
+Old Engine Oil|Harviestoun|porter|GB|Skottland|6.0
+Traquair House Ale|Traquair|wee|GB|Skottland|7.2
+Belhaven Wee Heavy|Belhaven|wee|GB|Skottland|6.5
+Belhaven Scottish Ale|Belhaven|scottish|GB|Skottland|3.9
+Dark Island|Orkney Brewery|scottish|GB|Skottland|4.6
+Guinness Draught|Guinness|stout|IE|Dublin|4.2
+Guinness Foreign Extra Stout|Guinness|fes|IE|Dublin|7.5
+Murphy's Irish Stout|Murphy's|stout|IE|Cork|4.0
+Beamish Irish Stout|Beamish|stout|IE|Cork|4.1
+O'Hara's Irish Stout|Carlow Brewing|stout|IE|Carlow|4.3
+Smithwick's Red Ale|Smithwick's|irishred|IE|Kilkenny|3.8
+Kilkenny Irish Red|Smithwick's|irishred|IE|Kilkenny|4.3
+Kronenbourg 1664|Kronenbourg|intlager|FR|Alsace|5.5
+Jenlain Ambrée|Brasserie Duyck|bdg|FR|Hauts-de-France|7.5
+3 Monts|Brasserie de Saint-Sylvestre|bdg|FR|Hauts-de-France|8.5
+Peroni Nastro Azzurro|Peroni|intlager|IT|Lazio|5.0
+Birra Moretti|Moretti|intlager|IT|Friuli|4.6
+Isaac|Baladin|wit|IT|Piemonte|5.0
+Tipopils|Birrificio Italiano|depils|IT|Lombardiet|5.2
+Estrella Damm|Damm|intlager|ES|Katalonien|5.4
+Mahou Cinco Estrellas|Mahou|intlager|ES|Madrid|5.5
+Estrella Galicia|Hijos de Rivera|export|ES|Galicien|5.5
+Alhambra Reserva 1925|Alhambra|export|ES|Andalusien|6.4
+Super Bock|Super Bock|intlager|PT|Norte|5.2
+Sagres|Sagres|intlager|PT|Lissabon|5.0
+Mythos|Mythos|intlager|GR|Mellersta Makedonien|4.7
+Efes Pilsen|Anadolu Efes|intlager|TR|İzmir|5.0
+Pale Ale|Sierra Nevada|apa|US|Kalifornien|5.6
+Torpedo Extra IPA|Sierra Nevada|wcipa|US|Kalifornien|7.2
+Celebration Fresh Hop IPA|Sierra Nevada|wcipa|US|Kalifornien|6.8
+Bigfoot|Sierra Nevada|ambw|US|Kalifornien|9.6
+Hazy Little Thing|Sierra Nevada|neipa|US|Kalifornien|6.7
+Pliny the Elder|Russian River|dipa|US|Kalifornien|8.0
+Pliny the Younger|Russian River|tipa|US|Kalifornien|10.3
+Supplication|Russian River|wild|US|Kalifornien|7.75
+Stone IPA|Stone Brewing|wcipa|US|Kalifornien|6.9
+Sublimely Self-Righteous|Stone Brewing|blackipa|US|Kalifornien|8.7
+Sculpin|Ballast Point|wcipa|US|Kalifornien|7.0
+Lagunitas IPA|Lagunitas|wcipa|US|Kalifornien|6.2
+Anchor Steam Beer|Anchor Brewing|calcommon|US|Kalifornien|4.9
+Union Jack|Firestone Walker|wcipa|US|Kalifornien|7.0
+Pivo Pils|Firestone Walker|depils|US|Kalifornien|5.3
+Two Hearted Ale|Bell's|wcipa|US|Michigan|7.0
+Oberon|Bell's|amwheat|US|Michigan|5.8
+KBS|Founders|impstout|US|Michigan|12.0
+Breakfast Stout|Founders|impstout|US|Michigan|8.3
+All Day IPA|Founders|sipa|US|Michigan|4.7
+Zombie Dust|3 Floyds|apa|US|Indiana|6.2
+60 Minute IPA|Dogfish Head|wcipa|US|Delaware|6.0
+90 Minute IPA|Dogfish Head|dipa|US|Delaware|9.0
+Heady Topper|The Alchemist|dipa|US|Vermont|8.0
+Edward|Hill Farmstead|apa|US|Vermont|5.2
+Julius|Tree House|neipa|US|Massachusetts|6.8
+Congress Street|Trillium|neipa|US|Massachusetts|7.2
+Boston Lager|Samuel Adams|vienna|US|Massachusetts|5.0
+Pseudo Sue|Toppling Goliath|apa|US|Iowa|5.8
+Kentucky Brunch Brand Stout|Toppling Goliath|ba|US|Iowa|12.0
+Bourbon County Brand Stout|Goose Island|ba|US|Illinois|14.0
+Brooklyn Lager|Brooklyn Brewery|vienna|US|New York|5.2
+Black Chocolate Stout|Brooklyn Brewery|impstout|US|New York|10.0
+Genesee Cream Ale|Genesee|cream|US|New York|5.1
+Budweiser|Anheuser-Busch|amlager|US|Missouri|5.0
+Bud Light|Anheuser-Busch|amlager|US|Missouri|4.2
+Tank 7|Boulevard|saison|US|Missouri|8.5
+Coors Light|Coors|amlager|US|Colorado|4.2
+Blue Moon Belgian White|Blue Moon|wit|US|Colorado|5.4
+Fat Tire|New Belgium|amber|US|Colorado|5.2
+Odell IPA|Odell|wcipa|US|Colorado|7.0
+Milk Stout Nitro|Left Hand|milkstout|US|Colorado|6.0
+Miller Lite|Miller|amlager|US|Wisconsin|4.2
+Pabst Blue Ribbon|Pabst|amlager|US|Wisconsin|4.7
+Allagash White|Allagash|wit|US|Maine|5.2
+Curieux|Allagash|ba|US|Maine|11.0
+Black Butte Porter|Deschutes|porter|US|Oregon|5.2
+Dead Guy Ale|Rogue|maibock|US|Oregon|6.8
+Cold IPA|Wayfinder|coldipa|US|Oregon|7.0
+Edmund Fitzgerald|Great Lakes|porter|US|Ohio|6.0
+Jai Alai|Cigar City|wcipa|US|Florida|7.5
+Le Petit Prince|Jester King|saison|US|Texas|2.9
+Shiner Bock|Spoetzl|bock|US|Texas|4.4
+Gose|Westbrook|gose|US|South Carolina|4.0
+Prima Pils|Victory|depils|US|Pennsylvania|5.3
+Yuengling Traditional Lager|Yuengling|vienna|US|Pennsylvania|4.5
+Run Wild IPA|Athletic Brewing|alkfri|US|Connecticut|0.5
+La Fin du Monde|Unibroue|tripel|CA|Québec|9.0
+Maudite|Unibroue|bgstrong|CA|Québec|8.0
+Péché Mortel|Dieu du Ciel!|impstout|CA|Québec|9.5
+Molson Canadian|Molson|amlager|CA|Ontario|5.0
+Labatt Blue|Labatt|amlager|CA|Ontario|5.0
+Moosehead Lager|Moosehead|intlager|CA|New Brunswick|5.0
+Corona Extra|Grupo Modelo|intlager|MX|Mexico City|4.5
+Modelo Especial|Grupo Modelo|intlager|MX|Mexico City|4.4
+Negra Modelo|Grupo Modelo|vienna|MX|Mexico City|5.4
+Victoria|Grupo Modelo|vienna|MX|Mexico City|4.0
+Pacífico|Cervecería del Pacífico|intlager|MX|Sinaloa|4.5
+Dos Equis Lager|Cuauhtémoc Moctezuma|intlager|MX|Nuevo León|4.2
+Tecate|Cuauhtémoc Moctezuma|intlager|MX|Baja California|4.5
+Red Stripe|Desnoes & Geddes|intlager|JM|Kingston|4.7
+Dragon Stout|Desnoes & Geddes|fes|JM|Kingston|7.5
+Brahma|Ambev|intlager|BR|Rio de Janeiro|4.8
+Quilmes|Quilmes|intlager|AR|Buenos Aires|4.9
+Cusqueña|Backus|intlager|PE|Cusco|4.8
+Asahi Super Dry|Asahi|intlager|JP|Tokyo|5.0
+Sapporo Premium|Sapporo|intlager|JP|Hokkaido|4.9
+Kirin Ichiban|Kirin|intlager|JP|Tokyo|5.0
+The Premium Malt's|Suntory|depils|JP|Tokyo|5.5
+Yebisu|Sapporo|export|JP|Tokyo|5.0
+Orion Draft|Orion|intlager|JP|Okinawa|5.0
+Hitachino Nest White Ale|Kiuchi|wit|JP|Ibaraki|5.5
+Tsingtao|Tsingtao|intlager|CN|Shandong|4.7
+Snow|CR Snow|intlager|CN|Liaoning|3.9
+Cass Fresh|Oriental Brewery|intlager|KR|Seoul|4.5
+Singha|Boon Rawd|intlager|TH|Bangkok|5.0
+Chang Classic|ThaiBev|intlager|TH|Bangkok|5.0
+Saigon Special|Sabeco|intlager|VN|Ho Chi Minh-staden|4.9
+Tiger|Asia Pacific Breweries|intlager|SG|Singapore|5.0
+San Miguel Pale Pilsen|San Miguel|intlager|PH|Manila|5.0
+Kingfisher Premium|United Breweries|intlager|IN|Karnataka|4.8
+Lion Stout|Lion Brewery|fes|LK|Västprovinsen|8.8
+Coopers Sparkling Ale|Coopers|blonde|AU|South Australia|5.8
+Coopers Pale Ale|Coopers|blonde|AU|South Australia|4.5
+Victoria Bitter|Carlton & United|intlager|AU|Victoria|4.9
+Little Creatures Pale Ale|Little Creatures|apa|AU|Western Australia|5.2
+Pacific Ale|Stone & Wood|blonde|AU|New South Wales|4.4
+Steinlager Classic|Lion|intlager|NZ|Auckland|5.0
+Castle Lager|South African Breweries|intlager|ZA|Gauteng|5.0
+Windhoek Lager|Namibia Breweries|intlager|NA|Khomas|4.0
+Tusker|East African Breweries|intlager|KE|Nairobi|4.2`;
+
+/* ---------- Hjälpare ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const fmt=(n,d=1)=>Number(n).toLocaleString('sv-SE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fam={};FAM.forEach(f=>fam[f[0]]={id:f[0],name:f[1],glass:f[2],desc:f[3]});
+const sty={};STY.forEach(s=>sty[s[0]]={id:s[0],fam:s[1],name:s[2],col:s[3],abv:s[4],ibu:s[5],desc:s[6]});
+const styOf=id=>sty[id]||sty.other;
+const cname=c=>(CC[c]||[c||'Okänt'])[0];
+const BASE=RAW.trim().split('\n').map(l=>{const[n,b,s,c,r,a]=l.split('|');return{id:slug(b+'-'+n).slice(0,90),n,b,s,c,r,a:+a}});
+
+/* ---------- Tillstånd & lagring ---------- */
+let me={items:{},custom:{},friends:[],cheers:{}},others={},names={},uid=null,db=null,user=null,writing=false,again=false,readOnly=false,cloud='lokal';
+const f={q:'',fam:'',sty:'',cc:'',reg:'',sort:'namn'};let shown=120,mySort='senast',topFam='',topScope='alla';
+const ok=o=>o&&typeof o==='object'&&!Array.isArray(o);
+const cl=o=>ok(o)?JSON.parse(JSON.stringify(o)):{};
+const norm=d=>({items:cl(d?.items),custom:cl(d?.custom),friends:Array.isArray(d?.friends)?[...new Set(d.friends.filter(x=>typeof x==='string'&&x.length<200))].slice(0,300):[],cheers:cl(d?.cheers)});
+const APP=!!window.OLBOKEN_APP;
+const WEB=!!window.OLBOKEN_WEB&&!APP;
+const STANDALONE=!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const SB=ok(window.OLBOKEN_SUPABASE)&&/^https:\/\/[^\s"'<>]+$/.test(window.OLBOKEN_SUPABASE.url||'')&&window.OLBOKEN_SUPABASE.key?{url:String(window.OLBOKEN_SUPABASE.url).replace(/\/+$/,''),key:String(window.OLBOKEN_SUPABASE.key)}:null;
+try{const l=ok(window.OLBOKEN_SAVED)?window.OLBOKEN_SAVED:JSON.parse(localStorage.getItem('olboken')||'null');if(ok(l))me=norm(l)}catch(e){}
+function customOf(doc,owner){const out=[];if(!ok(doc?.custom))return out;for(const[k,v]of Object.entries(doc.custom)){if(!ok(v)||!v.n)continue;out.push({id:'u-'+owner+'-'+k,n:String(v.n).slice(0,80),b:String(v.b||'Okänt bryggeri').slice(0,80),s:sty[v.s]?v.s:'other',c:CC[v.c]?v.c:'XX',r:String(v.r||'').slice(0,60),a:Math.max(0,Math.min(70,+v.a||0)),mine:owner===(uid||'me'),key:k})}return out}
+function allBeers(){const list=BASE.slice();list.push(...customOf(me,uid||'me'));for(const[id,d]of Object.entries(others))if(id!==uid)list.push(...customOf(d,id));return list}
+function revs(id){const out=[];const add=(d,who)=>{const it=ok(d?.items)&&d.items[id];if(ok(it)&&+it.r>0)out.push({who,r:Math.max(.5,Math.min(5,+it.r)),c:String(it.c||'').slice(0,2000),t:+it.t||0,d:String(it.d||''),serv:String(it.serv||''),place:String(it.place||'').slice(0,80),sub:ok(it.sub)?it.sub:{}})};add(me,uid||'me');for(const[k,d]of Object.entries(others))if(k!==uid)add(d,k);return out}
+function avg(id,scope){if(SB&&sess&&scope!=='vanner'){const x=stats[id];return x?{v:+x.v,n:+x.n}:null}let r=revs(id);if(scope==='vanner')r=r.filter(x=>x.who===(uid||'me')||isF(x.who));return r.length?{v:r.reduce((s,x)=>s+x.r,0)/r.length,n:r.length}:null}
+const isF=id=>me.friends.includes(id);
+function save(){try{localStorage.setItem('olboken',JSON.stringify(me))}catch(e){}try{window.webkit?.messageHandlers?.olboken?.postMessage(JSON.stringify(me))}catch(e){}if(SB){if(sess&&myProf)sbPush()}else if(db&&uid&&!readOnly)push()}
+async function push(){if(writing){again=true;return}writing=true;try{await db.doc('reviews/'+uid).set(JSON.parse(JSON.stringify(me)));cloud='moln'}catch(e){if(e&&e.code==='invalid_argument'){readOnly=true;toast('Du har bara läsbehörighet – betyg sparas lokalt på den här enheten.')}else if(e&&e.code==='quota_exceeded')toast('Lagringen är full.');else{await new Promise(r=>setTimeout(r,800+Math.random()*800));try{await db.doc('reviews/'+uid).set(JSON.parse(JSON.stringify(me)))}catch(e2){toast('Kunde inte spara i molnet just nu.')}}}writing=false;if(again){again=false;push()}syncLine()}
+function who(id){if(id===(uid||'me'))return'Du';return names[id]||'Någon'}
+
+/* ---------- Bilder ---------- */
+function glass(s,size=56){const st=styOf(s),g=fam[st.fam]?.glass||'pint',c=st.col,id='g'+Math.random().toString(36).slice(2,7);
+const shapes={pint:'M14 8h36l-4 50a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4z',weizen:'M20 4h24c2 10-6 18-4 30s6 20 4 28H20c-2-8 2-16 4-28S18 14 20 4z',tulip:'M16 6h32c4 12 2 22-10 28v18h8v6H18v-6h8V34C14 28 12 18 16 6z'};
+const foam={pint:'M13 4h38v8H13z',weizen:'M18 1h28v8H18z',tulip:'M15 2h34v7H15z'};
+return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${c}"/><stop offset=".55" stop-color="${c}" stop-opacity=".82"/><stop offset="1" stop-color="${c}"/></linearGradient><clipPath id="${id}c"><path d="${shapes[g]}"/></clipPath></defs><ellipse cx="32" cy="62" rx="16" ry="2" fill="#000" opacity=".12"/><g clip-path="url(#${id}c)"><rect x="0" y="0" width="64" height="64" fill="url(#${id})"/><path d="${foam[g]}" fill="#fff8e8"/><rect x="${g==='tulip'?20:18}" y="14" width="3" height="30" rx="1.5" fill="#fff" opacity=".35"/><circle cx="36" cy="40" r="1.2" fill="#fff" opacity=".5"/><circle cx="30" cy="30" r=".9" fill="#fff" opacity=".5"/><circle cx="40" cy="24" r="1" fill="#fff" opacity=".45"/></g><path d="${shapes[g]}" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="1.5"/></svg>`}
+const stars=(v,px=15)=>`<span class="st" style="font-size:${px}px" aria-label="${fmt(v)} av 5"><i style="width:${v/5*100}%"></i></span>`;
+
+/* ---------- Vyer ---------- */
+const views={utforska:vExplore,stilar:vStyles,lander:vCountries,vanner:vFriends,mina:vMine,topp:vTop};
+function route(){const v=views[location.hash.slice(1)]?location.hash.slice(1):'utforska';document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v||(v==='lander'&&a.dataset.v==='stilar')));views[v]();}
+function rerender(){const v=views[location.hash.slice(1)]?location.hash.slice(1):'utforska';if(v==='utforska')renderList();else if(v==='vanner'){if($('#vbody'))renderFriends();else vFriends()}else views[v]();summary()}
+function summary(){const b=allBeers(),c=new Set(b.map(x=>x.c));$('#sum').textContent=`${b.length} öl · ${STY.length} stilar · ${c.size} länder`}
+function syncLine(){const el=$('#sync');if(!el)return;if(SB){el.textContent=sess&&myProf?`Inloggad som ${myProf.display_name}. Dina betyg synkas och syns för dina vänner.`:'Dina betyg sparas på telefonen. Logga in under Vänner för att dela dem med vänner.';return}el.textContent=db&&uid&&!readOnly?'Dina betyg sparas i ditt konto och syns för andra som har Ölboken.':(APP?'Dina betyg sparas på den här telefonen. En säkerhetskopia finns i Filer › På min iPhone › Ölboken.':WEB?(STANDALONE?'Dina betyg sparas på den här telefonen.':'Dina betyg sparas i den här webbläsaren.'):'Dina betyg sparas lokalt i den här webbläsaren.')}
+function card(b){const m=me.items[b.id],a=avg(b.id),st=styOf(b.s);return `<li><button class="beer" type="button" data-b="${esc(b.id)}">${glass(b.s,48)}<span class="bi"><span class="bn">${esc(b.n)}</span><br><span class="bm">${esc(b.b)} · ${esc(st.name)}<br>${esc(cname(b.c))}${b.r?', '+esc(b.r):''}</span></span><span class="br"><span class="abv">${fmt(b.a)} %</span><br>${m?stars(+m.r):a?`${stars(a.v,13)}`:'<span class="tag">Ej betygsatt</span>'}${a?`<br><span class="tag">${fmt(a.v)} · ${a.n} st</span>`:''}</span></button></li>`}
+function installHint(){if(!WEB||STANDALONE)return'';try{if(localStorage.getItem('olboken_hint')==='0')return''}catch(e){}
+const share='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px" aria-hidden="true"><path d="M12 15V3m0 0-4 4m4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+return `<div class="invite" id="hint"><b>Installera Ölboken på hemskärmen</b><p class="bm" style="margin:4px 0 8px">${IOS?`Tryck på ${share} <b>Dela</b> i Safari och välj <b>Lägg till på hemskärmen</b>. Då öppnas Ölboken som en egen app i helskärm och fungerar utan internet.`:'Öppna menyn i webbläsaren och välj <b>Installera app</b> eller <b>Lägg till på startskärmen</b>.'}</p><button class="chip" type="button" id="hintx">Inte nu</button></div>`}
+document.addEventListener('click',e=>{if(e.target.id==='hintx'){try{localStorage.setItem('olboken_hint','0')}catch(x){}$('#hint')?.remove()}});
+function vExplore(){const fams=FAM.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join('');
+$('#main').innerHTML=installHint()+`<p class="sync" id="sync"></p><input class="search" id="q" type="search" placeholder="Sök öl, bryggeri, stil, region…" autocomplete="off" value="${esc(f.q)}" aria-label="Sök">
+<div class="sels"><select id="sFam" aria-label="Typ"><option value="">Alla typer</option>${fams}</select><select id="sSty" aria-label="Stil"></select><select id="sCc" aria-label="Land"></select><select id="sReg" aria-label="Region"></select><select id="sSort" aria-label="Sortera"><option value="namn">Sortera: namn</option><option value="mitt">Mitt betyg</option><option value="snitt">Snittbetyg</option><option value="abvh">Starkast först</option><option value="abvl">Svagast först</option></select></div>
+<div class="count"><span id="cnt"></span><button class="clear" id="clr" type="button">Rensa filter</button></div><ul class="list" id="list"></ul>`;
+syncLine();fillSel();
+$('#q').addEventListener('input',e=>{f.q=e.target.value;shown=120;renderList()});
+$('#sFam').onchange=e=>{f.fam=e.target.value;f.sty='';shown=120;fillSel();renderList()};
+$('#sSty').onchange=e=>{f.sty=e.target.value;shown=120;renderList()};
+$('#sCc').onchange=e=>{f.cc=e.target.value;f.reg='';shown=120;fillSel();renderList()};
+$('#sReg').onchange=e=>{f.reg=e.target.value;shown=120;renderList()};
+$('#sSort').onchange=e=>{f.sort=e.target.value;renderList()};
+$('#clr').onclick=()=>{Object.assign(f,{q:'',fam:'',sty:'',cc:'',reg:''});$('#q').value='';fillSel();renderList()};
+renderList()}
+function fillSel(){const b=allBeers();$('#sFam').value=f.fam;
+const ss=STY.filter(s=>!f.fam||s[1]===f.fam);$('#sSty').innerHTML='<option value="">Alla stilar</option>'+ss.map(s=>`<option value="${s[0]}">${esc(s[2])} (${b.filter(x=>x.s===s[0]).length})</option>`).join('');$('#sSty').value=f.sty;
+const cs=Object.keys(CC).map(c=>[c,b.filter(x=>x.c===c).length]).filter(x=>x[1]).sort((x,y)=>cname(x[0]).localeCompare(cname(y[0]),'sv'));$('#sCc').innerHTML='<option value="">Alla länder</option>'+cs.map(([c,n])=>`<option value="${c}">${esc(cname(c))} (${n})</option>`).join('');$('#sCc').value=f.cc;
+const rs=[...new Set(b.filter(x=>!f.cc||x.c===f.cc).map(x=>x.r).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'sv'));$('#sReg').innerHTML='<option value="">Alla regioner</option>'+rs.map(r=>`<option value="${esc(r)}">${esc(r)}</option>`).join('');$('#sReg').value=f.reg;$('#sSort').value=f.sort}
+function filtered(){const q=f.q.trim().toLowerCase();let b=allBeers().filter(x=>{const st=styOf(x.s);if(f.fam&&st.fam!==f.fam)return false;if(f.sty&&x.s!==f.sty)return false;if(f.cc&&x.c!==f.cc)return false;if(f.reg&&x.r!==f.reg)return false;if(q){const h=(x.n+' '+x.b+' '+st.name+' '+(fam[st.fam]?.name||'')+' '+cname(x.c)+' '+x.r).toLowerCase();return q.split(/\s+/).every(w=>h.includes(w))}return true});
+const my=x=>+(me.items[x.id]?.r||0),av=x=>avg(x.id)?.v||0;
+const sorts={namn:(a,b)=>a.n.localeCompare(b.n,'sv'),mitt:(a,b)=>my(b)-my(a)||a.n.localeCompare(b.n,'sv'),snitt:(a,b)=>av(b)-av(a)||a.n.localeCompare(b.n,'sv'),abvh:(a,b)=>b.a-a.a,abvl:(a,b)=>a.a-b.a};return b.sort(sorts[f.sort]||sorts.namn)}
+function renderList(){const L=$('#list');if(!L)return;const b=filtered();$('#cnt').textContent=b.length===1?'1 öl':b.length+' öl';$('#clr').hidden=!(f.q||f.fam||f.sty||f.cc||f.reg);
+L.innerHTML=b.length?b.slice(0,shown).map(card).join('')+(b.length>shown?`<li><button class="more" id="more" type="button">Visa fler (${b.length-shown} kvar)</button></li>`:''):`<li class="empty">Inga öl matchar. Saknas din favorit? <button class="link" type="button" data-add="1">Lägg till den</button></li>`;
+const m=$('#more');if(m)m.onclick=()=>{shown+=120;renderList()}}
+function go(o){Object.assign(f,{q:'',fam:'',sty:'',cc:'',reg:''},o);shown=120;if(location.hash==='#utforska')vExplore();else location.hash='utforska';scrollTo(0,0)}
+const katTabs=v=>`<div class="regs"><a class="chip ${v==='s'?'on':''}" href="#stilar">Stilar</a><a class="chip ${v==='l'?'on':''}" href="#lander">Länder & regioner</a></div>`;
+function vStyles(){const b=allBeers();$('#main').innerHTML=katTabs('s')+`<p class="sync">${FAM.length} huvudtyper och ${STY.length} underkategorier. Tryck på en stil för att se alla öl i den.</p>`+FAM.map(([id,name,,desc])=>`<section class="sec"><h2>${esc(name)}</h2><p>${esc(desc)}</p><button class="link" type="button" data-fam="${id}">Visa alla ${b.filter(x=>styOf(x.s).fam===id).length} öl</button></section>`+STY.filter(s=>s[1]===id).map(s=>{const n=b.filter(x=>x.s===s[0]).length;return `<div class="srow">${glass(s[0],44)}<div class="bi"><h3>${esc(s[2])}</h3><p>${esc(s[6])}</p><span class="tag">${s[4]} % alk · IBU ${s[5]}</span> · ${n?`<button class="link" type="button" data-sty="${s[0]}">${n} öl</button>`:'<span class="tag">Inga öl ännu</span>'}</div></div>`}).join('')).join('')}
+function vCountries(){const b=allBeers(),conts={};for(const[c,[n,k]]of Object.entries(CC)){const list=b.filter(x=>x.c===c);if(!list.length)continue;(conts[k]=conts[k]||[]).push([c,n,list])}
+$('#main').innerHTML=katTabs('l')+`<p class="sync">Öl från ${Object.values(conts).flat().length} länder, sorterade efter världsdel och region.</p>`+['Europa','Nordamerika','Sydamerika','Asien','Oceanien','Afrika'].filter(k=>conts[k]).map(k=>`<section class="sec"><h2>${k}</h2></section>`+conts[k].sort((x,y)=>y[2].length-x[2].length).map(([c,n,list])=>{const regs={};list.forEach(x=>regs[x.r]=(regs[x.r]||0)+1);return `<details class="cty"><summary>${esc(n)} <span>${list.length} öl ›</span></summary><div class="regs"><button class="chip on" type="button" data-cc="${c}">Hela ${esc(n)}</button>${Object.entries(regs).sort((x,y)=>y[1]-x[1]).map(([r,m])=>`<button class="chip" type="button" data-cc="${c}" data-reg="${esc(r)}">${esc(r)} · ${m}</button>`).join('')}</div></details>`}).join('')).join('')}
+function vMine(){const b=allBeers(),by=Object.fromEntries(b.map(x=>[x.id,x]));const mine=Object.entries(me.items).filter(([id,it])=>ok(it)&&+it.r>0&&by[id]).map(([id,it])=>({b:by[id],it}));
+if(!mine.length){$('#main').innerHTML=`<p class="sync" id="sync"></p><div class="empty"><h2 style="margin-bottom:8px">Inga betyg än</h2>Börja med en öl du känner till – sök fram den under Utforska, tryck på den och sätt ditt betyg.<br><br><a class="link" href="#utforska">Gå till Utforska</a></div>`;syncLine();return}
+const av=mine.reduce((s,x)=>s+ +x.it.r,0)/mine.length,ccs=new Set(mine.map(x=>x.b.c)),sts=new Set(mine.map(x=>x.b.s));
+const fs=FAM.map(([id,name])=>{const l=mine.filter(x=>styOf(x.b.s).fam===id);return{name,n:l.length,v:l.length?l.reduce((s,x)=>s+ +x.it.r,0)/l.length:0}}).filter(x=>x.n).sort((a,b)=>b.v-a.v);
+mine.sort(mySort==='senast'?(a,b)=>(+b.it.t||0)-(+a.it.t||0):(a,b)=>b.it.r-a.it.r);
+$('#main').innerHTML=`<p class="sync" id="sync"></p><div class="stats"><div class="stat"><b>${mine.length}</b><span>betygsatta öl</span></div><div class="stat"><b>${fmt(av)}</b><span>ditt snittbetyg</span></div><div class="stat"><b>${ccs.size}</b><span>länder</span></div><div class="stat"><b>${sts.size}</b><span>stilar</span></div></div>
+<section class="sec"><h2>Din smakprofil</h2><p>Snittbetyg per öltyp – det du gillar mest står överst.</p></section>${fs.map(x=>`<div class="bar"><span>${esc(x.name)}</span><div><i style="width:${x.v/5*100}%"></i></div><span>${fmt(x.v)} · ${x.n} st</span></div>`).join('')}
+<section class="sec"><h2>Dina öl</h2></section><div class="regs"><button class="chip ${mySort==='senast'?'on':''}" type="button" data-ms="senast">Senast</button><button class="chip ${mySort==='bast'?'on':''}" type="button" data-ms="bast">Högst betyg</button></div>
+<ul class="list">${mine.map(({b})=>card(b)).join('')}</ul>`;syncLine()}
+function vTop(){const b=allBeers().map(x=>({b:x,a:avg(x.id,topScope)})).filter(x=>x.a&&(!topFam||styOf(x.b.s).fam===topFam)).sort((x,y)=>y.a.v-x.a.v||y.a.n-x.a.n);
+const by=Object.fromEntries(allBeers().map(x=>[x.id,x]));const feed=[];const addF=(d,w)=>{if(ok(d?.items))for(const[id,it]of Object.entries(d.items))if(ok(it)&&it.c&&by[id])feed.push({w,id,it})};addF(me,uid||'me');for(const[k,d]of Object.entries(others))if(k!==uid)addF(d,k);feed.sort((a,b)=>(+b.it.t||0)-(+a.it.t||0));
+$('#main').innerHTML=`<div class="regs"><button class="chip ${topScope==='alla'?'on':''}" type="button" data-sc="alla">Alla</button><button class="chip ${topScope==='vanner'?'on':''}" type="button" data-sc="vanner">Du och dina vänner</button></div><p class="sync">${topScope==='vanner'?'Snittbetyg från dig och de du följer.':'Snittbetyg från alla som använder Ölboken.'}</p><div class="regs"><button class="chip ${!topFam?'on':''}" type="button" data-tf="">Alla typer</button>${FAM.map(x=>`<button class="chip ${topFam===x[0]?'on':''}" type="button" data-tf="${x[0]}">${esc(x[1])}</button>`).join('')}</div>
+${b.length?`<ol class="list">${b.slice(0,50).map(x=>card(x.b)).join('')}</ol>`:'<div class="empty">Inga betyg i den här kategorin ännu.</div>'}
+<section class="sec"><h2>Senaste kommentarer</h2></section>${feed.length?feed.slice(0,25).map(x=>`<div class="rev"><div class="who"><b>${esc(who(x.w))}</b> om <button class="link" type="button" data-b="${esc(x.id)}">${esc(by[x.id].n)}</button> ${stars(Math.max(.5,Math.min(5,+x.it.r||0)),13)}</div><p>${esc(String(x.it.c).slice(0,400))}</p></div>`).join(''):'<div class="empty">Inga kommentarer ännu.</div>'}`}
+
+/* ---------- Ölkort (sheet) ---------- */
+const dlg=$('#dlg');
+/* ---------- Vänner ---------- */
+const LINK='https://claude.ai/artifact/WJ4CJrmshnS5gZx6Me9zYm';
+function avatar(id,cls=''){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))%360;const n=who(id),ini=n==='Du'?'Du':n.split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'?';return `<span class="av ${cls}" style="background:hsl(${h} 45% 38%)" aria-hidden="true">${esc(ini)}</span>`}
+function personStats(d){const it=Object.values(d?.items||{}).filter(x=>ok(x)&&+x.r>0);return{n:it.length,v:it.length?it.reduce((s,x)=>s+Math.max(.5,Math.min(5,+x.r)),0)/it.length:0}}
+function dstr(it){const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(it.d||''));const d=m?new Date(+m[1],m[2]-1,+m[3]):new Date(+it.t||0);if(isNaN(d))return'';const t0=new Date();t0.setHours(0,0,0,0);const diff=Math.round((t0-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);return diff===0?'i dag':diff===1?'i går':diff>1&&diff<7?diff+' dagar sedan':d.toLocaleDateString('sv-SE',{day:'numeric',month:'short',year:d.getFullYear()===t0.getFullYear()?undefined:'numeric'})}
+function cheerCount(k){let n=me.cheers[k]?1:0;for(const d of Object.values(others))if(d.cheers[k])n++;return n}
+function cheer(k,btn){if(SB?!(sess&&myProf):!(db&&uid)){toast(SB?'Logga in under Vänner för att skåla':'Logga in på claude.ai för att skåla');return}if(me.cheers[k])delete me.cheers[k];else me.cheers[k]=1;save();const n=cheerCount(k);btn.classList.toggle('on',!!me.cheers[k]);btn.textContent='Skål!'+(n?' · '+n:'')}
+function toggleFriend(id,btn){if(id===uid)return;if(SB){sbFriend(id,btn);return}const i=me.friends.indexOf(id);if(i>=0){me.friends.splice(i,1);toast('Du följer inte längre '+who(id))}else{me.friends.push(id);toast('Du följer nu '+who(id))}save();if(dlg.open&&dlg.dataset.p===id)openPerson(id);rerender()}
+function folBtn(id){if(SB){const st=isF(id)?['on','Vänner']:outgoing.includes(id)?['','Skickad']:incoming.includes(id)?['on','Godkänn']:['','Lägg till'];return `<button class="fol ${st[0]}" type="button" data-fol="${esc(id)}">${st[1]}</button>`}return `<button class="fol ${isF(id)?'on':''}" type="button" data-fol="${esc(id)}">${isF(id)?'Följer':'Lägg till'}</button>`}
+function prow(id,extra){const st=personStats(others[id]);return `<li class="prow"><button class="beer" type="button" data-p="${esc(id)}" style="min-height:64px">${avatar(id)}<span class="bi"><span class="bn">${esc(who(id))}</span><br><span class="bm">${extra||(st.n?`${st.n} öl · snitt ${fmt(st.v)}`:'Inga betyg ännu')}</span></span></button>${folBtn(id)}</li>`}
+function actItem(x,by){const k=x.w+'|'+x.id,n=cheerCount(k);return `<div class="rev act">${avatar(x.w)}<div class="bi"><div class="who"><button class="link" type="button" data-p="${esc(x.w)}">${esc(who(x.w))}</button> drack <button class="link" type="button" data-b="${esc(x.id)}">${esc(by[x.id].n)}</button></div><div class="who">${stars(Math.max(.5,Math.min(5,+x.it.r||0)),15)}<span>${esc(styOf(by[x.id].s).name)}</span>${x.it.place?`<span>· ${esc(String(x.it.place).slice(0,80))}</span>`:''}<span>· ${esc(dstr(x.it))}</span></div>${x.it.c?`<p>${esc(String(x.it.c).slice(0,600))}</p>`:''}<button class="cheer ${me.cheers[k]?'on':''}" type="button" data-ch="${esc(k)}">Skål!${n?' · '+n:''}</button></div></div>`}
+function vFriends(){
+if(SB){sbFriendsView();return}
+if(!db||!uid){$('#main').innerHTML=`<section class="sec"><h2>Vänner</h2></section><div class="empty">${APP?`Vänfunktionen är inte påslagen än. Fyll i serverns adress och nyckel i <b>Config.swift</b> i Xcode-projektet (se LAS-MIG.md) och installera appen igen.`:WEB?'Vänfunktionen är inte påslagen på den här sidan än. Den som driver sidan behöver fylla i serverns adress (se WEBBAPP.md).':'Logga in på claude.ai och öppna Ölboken via din länk för att se och lägga till vänner.'}</div>`;return}
+$('#main').innerHTML=`<section class="sec"><h2>Vänner</h2><p>Lägg till vänner och se vad de dricker och hur de betygsätter.</p></section>
+<details class="invite"><summary><b>Bjud in vänner</b></summary><ol><li>Den som äger Ölboken trycker på <b>Dela</b> på claude.ai och bjuder in vännen med e-post som <b>Redaktör</b>. Då kan vännen spara egna betyg.</li><li>Skicka länken till vännen. Vännen loggar in på claude.ai (gratis konto räcker).</li><li>När vännen har satt sitt första betyg dyker hen upp här och du kan lägga till hen.</li></ol><div class="lk"><input class="inp" id="lnk" readonly value="${LINK}" aria-label="Länk till Ölboken"><button class="chip" type="button" id="cp">Kopiera</button></div></details>
+<input class="search" id="ps" type="search" placeholder="Sök efter en person…" autocomplete="off" aria-label="Sök person"><ul class="list" id="pres"></ul><div id="vbody"></div>`;
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(LINK);toast('Länken är kopierad')}catch(e){$('#lnk').select();toast('Markera och kopiera länken')}};
+let st;const run=async q=>{const box=$('#pres');if(!box)return;if(!q.trim()){box.innerHTML='';return}let hits=[];try{const r=user.search?await user.search(q):[];hits=Array.isArray(r)?r:(r?.results||r?.hits||[])}catch(e){}
+const ql=q.toLowerCase();const local=Object.keys(others).filter(id=>who(id).toLowerCase().includes(ql));const ids=new Set(local);for(const h of hits){if(h&&typeof h.id==='string'&&h.id!==uid){ids.add(h.id);if(h.name&&!names[h.id])names[h.id]=String(h.name)}}
+box.innerHTML=ids.size?[...ids].slice(0,20).map(id=>prow(id)).join(''):'<li class="bm" style="padding:10px 0">Ingen hittades. Har personen fått tillgång till Ölboken?</li>'};
+$('#ps').addEventListener('input',e=>{clearTimeout(st);st=setTimeout(()=>run(e.target.value),250)});
+renderFriends()}
+function renderFriends(){const V=$('#vbody');if(!V)return;if(SB&&!(sess&&myProf)){sbFriendsView();return}const by=Object.fromEntries(allBeers().map(x=>[x.id,x]));
+const fr=me.friends.filter(id=>id!==uid),rest=Object.keys(others).filter(id=>!isF(id)&&personStats(others[id]).n);
+const feed=[];for(const id of fr){const d=others[id];if(!d)continue;for(const[bid,it]of Object.entries(d.items))if(ok(it)&&+it.r>0&&by[bid])feed.push({w:id,id:bid,it})}feed.sort((a,b)=>(+b.it.t||0)-(+a.it.t||0));
+V.innerHTML=(SB?sbReqHtml():'')+`<section class="sec"><h2>Dina vänner</h2></section>${fr.length?`<ul class="list">${fr.map(id=>prow(id)).join('')}</ul>`:'<div class="empty">Du har inte lagt till några vänner än. Välj bland personerna nedan eller sök efter någon.</div>'}
+<section class="sec"><h2>Vad vännerna dricker</h2></section>${feed.length?feed.slice(0,40).map(x=>actItem(x,by)).join(''):'<div class="empty">Här visas dina vänners betyg och kommentarer så fort de betygsätter något.</div>'}
+${rest.length?`<section class="sec"><h2>Fler i Ölboken</h2><p>Personer som betygsätter öl här. Lägg till dem för att följa vad de dricker.</p></section><ul class="list">${rest.map(id=>prow(id)).join('')}</ul>`:''}`}
+function openPerson(id){if(id===(uid||'me')){dlg.close();location.hash='mina';return}const d=others[id]||norm(null),by=Object.fromEntries(allBeers().map(x=>[x.id,x]));
+const list=Object.entries(d.items).filter(([b,it])=>ok(it)&&+it.r>0&&by[b]).map(([b,it])=>({b:by[b],it,r:Math.max(.5,Math.min(5,+it.r))}));const st=personStats(d);
+const common=list.filter(x=>ok(me.items[x.b.id])&&+me.items[x.b.id].r>0);const ccs=new Set(list.map(x=>x.b.c));
+const fs=FAM.map(([fid,name])=>{const l=list.filter(x=>styOf(x.b.s).fam===fid);return{name,n:l.length,v:l.length?l.reduce((s,x)=>s+x.r,0)/l.length:0}}).filter(x=>x.n).sort((a,b)=>b.v-a.v);
+dlg.dataset.p=id;dlg.innerHTML=`<div class="sh"><div class="shtop"><button class="x" type="button" id="xc">Stäng</button></div>
+<div class="hero" style="align-items:center">${avatar(id,'big')}<div class="bi"><h2>${esc(who(id))}</h2><div class="bm">${isF(id)?'Din vän':'Använder Ölboken'}</div></div>${folBtn(id)}</div>
+<div class="stats" style="margin-top:12px"><div class="stat"><b>${st.n}</b><span>betygsatta öl</span></div><div class="stat"><b>${st.n?fmt(st.v):'–'}</b><span>snittbetyg</span></div><div class="stat"><b>${ccs.size}</b><span>länder</span></div><div class="stat"><b>${common.length}</b><span>öl ni båda druckit</span></div></div>
+${fs.length?`<h3 style="font-size:24px;margin:8px 0">Smakprofil</h3>${fs.map(x=>`<div class="bar"><span>${esc(x.name)}</span><div><i style="width:${x.v/5*100}%"></i></div><span>${fmt(x.v)} · ${x.n} st</span></div>`).join('')}`:''}
+${common.length?`<h3 style="font-size:24px;margin:18px 0 4px">Ni har båda druckit</h3><div class="cmp tag"><span>Öl</span><b>${esc(who(id).split(' ')[0])}</b><b>Du</b></div>${common.sort((a,b)=>Math.abs(b.r-me.items[b.b.id].r)-Math.abs(a.r-me.items[a.b.id].r)).map(x=>`<div class="cmp"><button class="link" type="button" data-b="${esc(x.b.id)}" style="text-align:left">${esc(x.b.n)}</button><b>${fmt(x.r)}</b><b>${fmt(+me.items[x.b.id].r)}</b></div>`).join('')}`:''}
+<h3 style="font-size:24px;margin:18px 0 4px">Senast druckna</h3>${list.length?list.sort((a,b)=>(+b.it.t||0)-(+a.it.t||0)).slice(0,50).map(x=>actItem({w:id,id:x.b.id,it:x.it},by)).join(''):'<p class="bm">Inga betyg ännu.</p>'}</div>`;
+$('#xc').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+dlg.addEventListener('close',()=>{delete dlg.dataset.p});
+
+
+function openBeer(id){const b=allBeers().find(x=>x.id===id);if(!b)return;const st=styOf(b.s),fm=fam[st.fam],m=me.items[id]||{},a=avg(id),others_=revs(id).filter(r=>r.who!==(uid||'me'));
+let r=+m.r||0,sub=Object.assign({},ok(m.sub)?m.sub:{}),serv=m.serv||'';
+delete dlg.dataset.p;dlg.innerHTML=`<div class="sh"><div class="shtop"><button class="x" type="button" id="xc">Stäng</button></div>
+<div class="hero">${glass(b.s,96)}<div><h2>${esc(b.n)}</h2><div class="bm">${esc(b.b)}</div>${a?`<div style="margin-top:6px">${stars(a.v,18)} <b>${fmt(a.v)}</b> <span class="tag">(${a.n} betyg)</span></div>`:''}</div></div>
+<dl class="facts"><div><dt>Typ</dt><dd><button class="link" type="button" data-fam="${st.fam}">${esc(fm?.name||'')}</button></dd></div><div><dt>Stil</dt><dd><button class="link" type="button" data-sty="${st.id}">${esc(st.name)}</button></dd></div><div><dt>Land</dt><dd><button class="link" type="button" data-cc="${esc(b.c)}">${esc(cname(b.c))}</button></dd></div><div><dt>Region</dt><dd>${b.r?`<button class="link" type="button" data-cc="${esc(b.c)}" data-reg="${esc(b.r)}">${esc(b.r)}</button>`:'–'}</dd></div><div><dt>Alkohol</dt><dd>${fmt(b.a)} %</dd></div><div><dt>Stilens IBU</dt><dd>${st.ibu}</dd></div></dl>
+<p class="bm">${esc(st.desc)}</p>
+<form class="box" id="rf"><h3>${m.r?'Ditt betyg':'Betygsätt'}</h3>
+<div><span class="rate st" id="rate" role="slider" tabindex="0" aria-label="Betyg" aria-valuemin="0" aria-valuemax="5"><i></i></span><span class="rlab" id="rl"></span></div>
+${[['a','Utseende'],['d','Doft'],['s','Smak'],['m','Munkänsla']].map(([k,l])=>`<div class="sub"><span>${l}</span><div class="seg" data-k="${k}">${[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-label="${l} ${n}">${n}</button>`).join('')}</div></div>`).join('')}
+<label class="f">Serverad</label><div class="seg" id="serv">${['Fat','Flaska','Burk','Annat'].map(s=>`<button type="button" data-s="${s}">${s}</button>`).join('')}</div>
+<div class="two"><div><label class="f" for="pl">Plats</label><input class="inp" id="pl" maxlength="80" placeholder="Pub, stad eller hemma" value="${esc(m.place||'')}"></div><div><label class="f" for="dt">Datum</label><input class="inp" id="dt" type="date" value="${esc(m.d||today())}"></div></div>
+<label class="f" for="cm">Kommentar</label><textarea id="cm" maxlength="2000" placeholder="Doft, smak, eftersmak – och skulle du dricka den igen?">${esc(m.c||'')}</textarea>
+<div class="acts"><button class="pri" type="submit">${m.r?'Uppdatera betyg':'Spara betyg'}</button>${m.r?'<button class="del" type="button" id="rm">Ta bort</button>':''}</div></form>
+${b.mine?`<p><button class="del" type="button" id="rmb">Ta bort ölen ur katalogen</button></p>`:''}
+<section><h3 style="font-size:24px;margin-top:8px">Andras recensioner</h3>${others_.length?others_.sort((x,y)=>(isF(y.who)-isF(x.who))||y.t-x.t).map(x=>`<div class="rev"><div class="who">${avatar(x.who,'s')}<button class="link" type="button" data-p="${esc(x.who)}">${esc(who(x.who))}</button>${isF(x.who)?'<span class="vtag">Vän</span>':''} ${stars(x.r,14)} <span>${esc(x.d)}</span>${x.serv?`<span>· ${esc(x.serv)}</span>`:''}${x.place?`<span>· ${esc(x.place)}</span>`:''}</div>${x.c?`<p>${esc(x.c)}</p>`:''}</div>`).join(''):'<p class="bm">Ingen annan har betygsatt den här ölen ännu.</p>'}</section>
+<p class="note">Alkoholhalter är ungefärliga och kan variera mellan marknader och årgångar.</p></div>`;
+const R=$('#rate'),RI=R.querySelector('i');
+const paint=()=>{RI.style.width=r/5*100+'%';R.setAttribute('aria-valuenow',r);$('#rl').textContent=r?fmt(r)+' av 5':'Tryck på stjärnorna';dlg.querySelectorAll('.sub .seg').forEach(s=>s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.n===+sub[s.dataset.k])));dlg.querySelectorAll('#serv button').forEach(x=>x.classList.toggle('on',x.dataset.s===serv))};
+R.addEventListener('click',e=>{const q=R.getBoundingClientRect();r=Math.max(.5,Math.min(5,Math.ceil((e.clientX-q.left)/q.width*10)/2));paint()});
+R.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){r=Math.min(5,r+.5);paint();e.preventDefault()}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){r=Math.max(.5,r-.5);paint();e.preventDefault()}});
+dlg.querySelectorAll('.sub .seg').forEach(s=>s.addEventListener('click',e=>{const n=e.target.closest('button')?.dataset.n;if(!n)return;sub[s.dataset.k]=+sub[s.dataset.k]===+n?undefined:+n;if(sub[s.dataset.k]===undefined)delete sub[s.dataset.k];paint()}));
+$('#serv').addEventListener('click',e=>{const s=e.target.closest('button')?.dataset.s;if(!s)return;serv=serv===s?'':s;paint()});
+$('#rf').addEventListener('submit',e=>{e.preventDefault();if(!r){toast('Välj ett betyg med stjärnorna först');return}me.items[id]={r,sub,serv,place:$('#pl').value.trim(),d:$('#dt').value,c:$('#cm').value.trim(),t:Date.now()};save();dlg.close();toast('Betyget är sparat');rerender()});
+const rm=$('#rm');if(rm)rm.onclick=()=>{if(rm.dataset.sure){delete me.items[id];save();dlg.close();toast('Betyget togs bort');rerender()}else{rm.dataset.sure=1;rm.textContent='Tryck igen för att ta bort'}};
+const rmb=$('#rmb');if(rmb)rmb.onclick=()=>{if(rmb.dataset.sure){delete me.custom[b.key];delete me.items[id];save();dlg.close();toast('Ölen togs bort');rerender()}else{rmb.dataset.sure=1;rmb.textContent='Tryck igen för att bekräfta'}};
+$('#xc').onclick=()=>dlg.close();paint();if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+function openAdd(){const q=f.q||'';dlg.innerHTML=`<div class="sh"><div class="shtop"><button class="x" type="button" id="xc">Stäng</button></div><h2 style="font-size:34px;margin-bottom:6px">Lägg till öl</h2><p class="bm">Saknas en öl? Lägg till den så kan du och andra betygsätta den.</p>
+<form id="af"><label class="f" for="an">Namn</label><input class="inp" id="an" required maxlength="80" value="${esc(q)}"><label class="f" for="ab">Bryggeri</label><input class="inp" id="ab" required maxlength="80">
+<label class="f" for="as">Stil</label><select id="as">${FAM.map(([id,n])=>`<optgroup label="${esc(n)}">${STY.filter(s=>s[1]===id).map(s=>`<option value="${s[0]}">${esc(s[2])}</option>`).join('')}</optgroup>`).join('')}</select>
+<div class="two"><div><label class="f" for="ac">Land</label><select id="ac">${Object.entries(CC).sort((x,y)=>x[1][0].localeCompare(y[1][0],'sv')).map(([c,[n]])=>`<option value="${c}" ${c==='SE'?'selected':''}>${esc(n)}</option>`).join('')}</select></div><div><label class="f" for="ar">Region</label><input class="inp" id="ar" maxlength="60" placeholder="t.ex. Skåne"></div></div>
+<label class="f" for="aa">Alkoholhalt (%)</label><input class="inp" id="aa" type="number" inputmode="decimal" step="0.1" min="0" max="70" required>
+<div class="acts"><button class="pri" type="submit">Lägg till och betygsätt</button></div></form></div>`;
+$('#as').value='intlager';$('#xc').onclick=()=>dlg.close();
+$('#af').addEventListener('submit',e=>{e.preventDefault();const k=Date.now().toString(36);me.custom[k]={n:$('#an').value.trim(),b:$('#ab').value.trim(),s:$('#as').value,c:$('#ac').value,r:$('#ar').value.trim(),a:+String($('#aa').value).replace(',','.')};save();summary();openBeer('u-'+(uid||'me')+'-'+k)});
+if(!dlg.open)dlg.showModal()}
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+
+/* ---------- Händelser ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-req],[data-b],[data-fam],[data-sty],[data-cc],[data-ms],[data-tf],[data-add],[data-p],[data-fol],[data-ch],[data-sc]');if(!t)return;
+if(t.dataset.fol){toggleFriend(t.dataset.fol,t);return}
+if(t.dataset.p){openPerson(t.dataset.p);return}
+if(t.dataset.req){sbAnswer(t.dataset.req,t.dataset.ok==='1');return}
+if(t.dataset.ch){cheer(t.dataset.ch,t);return}
+if(t.dataset.sc){topScope=t.dataset.sc;vTop();return}
+if(t.dataset.add){openAdd();return}
+if(t.dataset.b){openBeer(t.dataset.b);return}
+if(dlg.open&&dlg.contains(t))dlg.close();
+if(t.dataset.ms){mySort=t.dataset.ms;vMine();return}
+if(t.dataset.tf!==undefined){topFam=t.dataset.tf;vTop();return}
+if(t.dataset.sty){const s=styOf(t.dataset.sty);go({fam:s.fam,sty:s.id});return}
+if(t.dataset.fam){go({fam:t.dataset.fam});return}
+if(t.dataset.cc)go({cc:t.dataset.cc,reg:t.dataset.reg||''})});
+$('#addBtn').onclick=openAdd;
+let tt;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2600)}
+
+/* ---------- Supabase (iPhone-appen): konto, vänner och synk ---------- */
+let sess=null,myProf=null,incoming=[],outgoing=[],stats={},synced=null,sbBusy=false,sbAgain=false,sbLoading=false;
+try{const a=ok(window.OLBOKEN_AUTH)?window.OLBOKEN_AUTH:JSON.parse(localStorage.getItem('olboken_auth')||'null');if(ok(a)&&a.refresh_token&&a.uid)sess=a}catch(e){}
+function saveAuth(){const j=JSON.stringify(sess||{});try{if(window.webkit?.messageHandlers?.olbokenAuth)window.webkit.messageHandlers.olbokenAuth.postMessage(j);else localStorage.setItem('olboken_auth',j)}catch(e){}}
+function errMsg(j,st){const m=String(j?.msg||j?.error_description||j?.message||j?.error||'');if(/invalid login/i.test(m))return'Fel e-post eller lösenord.';if(/already registered|already exists/i.test(m))return'Det finns redan ett konto med den e-postadressen.';if(/password/i.test(m)&&/6|short|weak/i.test(m))return'Lösenordet måste ha minst 6 tecken.';if(/email not confirmed/i.test(m))return'Bekräfta din e-post via länken du fått och logga sedan in.';if(/duplicate key.*username|profiles_username_key/i.test(m))return'Användarnamnet är upptaget.';if(/rate limit/i.test(m))return'För många försök. Vänta en stund.';return m||('Något gick fel ('+st+').')}
+async function sbAuth(path,body,tok){const r=await fetch(SB.url+'/auth/v1/'+path,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{})},body:JSON.stringify(body||{})});let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(errMsg(j,r.status));return j}
+function setSess(j){sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:+j.expires_at||Math.floor(Date.now()/1000)+(+j.expires_in||3600),uid:j.user?.id||sess?.uid};saveAuth()}
+let refreshing=null;
+async function refresh(){if(!sess)return null;if(!refreshing)refreshing=(async()=>{try{setSess(await sbAuth('token?grant_type=refresh_token',{refresh_token:sess.refresh_token}))}catch(e){if(navigator.onLine!==false&&/invalid|not found|revoked|expired/i.test(e.message)){sess=null;myProf=null;saveAuth()}throw e}finally{refreshing=null}})();return refreshing}
+async function tok(){if(!sess)throw new Error('Inte inloggad');if(!sess.access_token||Date.now()/1000>sess.expires_at-60)await refresh();return sess.access_token}
+async function rest(path,o={}){const go=async t=>fetch(SB.url+'/rest/v1/'+path,{method:o.method||'GET',headers:{apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':'application/json',...(o.prefer?{Prefer:o.prefer}:{})},body:o.body!==undefined?JSON.stringify(o.body):undefined});
+let r=await go(await tok());if(r.status===401){await refresh();r=await go(sess.access_token)}const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}if(!r.ok)throw new Error(errMsg(j,r.status));return j}
+const q1=v=>encodeURIComponent(v);
+async function sbLoad(first){if(!sess||sbLoading)return;sbLoading=true;try{uid=sess.uid;
+const[prof,fr]=await Promise.all([rest(`profiles?select=id,username,display_name&id=eq.${q1(uid)}`),rest('friendships?select=requester,addressee,status')]);
+myProf=prof&&prof[0]||null;if(!myProf){rerender();return}
+const acc=[],inc=[],out=[];for(const f of fr||[]){const o=f.requester===uid?f.addressee:f.requester;if(f.status==='accepted')acc.push(o);else if(f.addressee===uid)inc.push(o);else out.push(o)}
+const ids=[...new Set([...acc,...inc,...out])];
+const[profs,rat,cus,ch,st]=await Promise.all([ids.length?rest(`profiles?select=id,username,display_name&id=in.(${ids.map(q1).join(',')})`):[],rest('ratings?select=*'),rest('custom_beers?select=*'),rest('cheers?select=*'),rest('rpc/beer_stats',{method:'POST',body:{}})]);
+for(const p of profs||[])names[p.id]=p.display_name||p.username;
+const docs={};const D=id=>docs[id]||(docs[id]=norm(null));
+for(const x of rat||[])D(x.user_id).items[x.beer_id]={r:+x.r,sub:ok(x.sub)?x.sub:{},serv:x.serv||'',place:x.place||'',d:x.d||'',c:x.c||'',t:+x.t||0};
+for(const x of cus||[])D(x.user_id).custom[x.key]={n:x.n,b:x.b,s:x.s,c:x.c,r:x.r,a:+x.a};
+for(const x of ch||[])D(x.user_id).cheers[x.owner_id+'|'+x.beer_id]=1;
+stats={};for(const x of st||[])stats[x.beer_id]={v:+x.avg_r,n:+x.n};
+const server=D(uid);server.friends=acc;
+if(first||!synced){for(const k of Object.keys(me.items))if(k.startsWith('u-me-')){me.items['u-'+uid+k.slice(4)]=me.items[k];delete me.items[k]}
+const m=norm(server);for(const[k,v]of Object.entries(me.items))if(!m.items[k]||(+v.t||0)>(+m.items[k].t||0))m.items[k]=v;for(const[k,v]of Object.entries(me.custom))if(!m.custom[k])m.custom[k]=v;for(const k of Object.keys(me.cheers))m.cheers[k]=1;
+synced=norm(server);me=m}
+else if(!sbBusy&&JSON.stringify(norm(me).items)===JSON.stringify(synced.items)&&JSON.stringify(me.custom)===JSON.stringify(synced.custom)&&JSON.stringify(me.cheers)===JSON.stringify(synced.cheers)){me=norm(server);synced=norm(server)}
+me.friends=acc;incoming=inc;outgoing=out;others={};for(const id of ids)others[id]=docs[id]||norm(null);
+try{localStorage.setItem('olboken',JSON.stringify(me));window.webkit?.messageHandlers?.olboken?.postMessage(JSON.stringify(me))}catch(e){}
+sbPush()}catch(e){console.warn('Ölboken: kunde inte hämta',e);if(!sess)toast('Du har loggats ut. Logga in igen under Vänner.')}finally{sbLoading=false;if(!dlg.open)rerender();else summary();syncLine()}}
+async function sbPush(){if(!sess||!myProf||!synced)return;if(sbBusy){sbAgain=true;return}sbBusy=true;try{const cur=norm(me),u=uid;
+const ups=[],dels=[];for(const[k,v]of Object.entries(cur.items))if(JSON.stringify(v)!==JSON.stringify(synced.items[k]))ups.push({user_id:u,beer_id:k,r:Math.max(.5,Math.min(5,Math.round((+v.r||0)*2)/2)),sub:ok(v.sub)?v.sub:{},serv:String(v.serv||'').slice(0,20),place:String(v.place||'').slice(0,80),d:String(v.d||'').slice(0,10),c:String(v.c||'').slice(0,2000),t:Math.round(+v.t||Date.now())});for(const k of Object.keys(synced.items))if(!cur.items[k])dels.push(k);
+const cu=[],cd=[];for(const[k,v]of Object.entries(cur.custom))if(JSON.stringify(v)!==JSON.stringify(synced.custom[k]))cu.push({user_id:u,key:k,n:String(v.n||'?').slice(0,80),b:String(v.b||'').slice(0,80),s:String(v.s||'other').slice(0,20),c:String(v.c||'').slice(0,4),r:String(v.r||'').slice(0,60),a:Math.max(0,Math.min(70,+v.a||0))});for(const k of Object.keys(synced.custom))if(!cur.custom[k])cd.push(k);
+const ca=[],cr=[];for(const k of Object.keys(cur.cheers))if(!synced.cheers[k])ca.push(k);for(const k of Object.keys(synced.cheers))if(!cur.cheers[k])cr.push(k);
+const up='resolution=merge-duplicates,return=minimal';
+if(cu.length)await rest('custom_beers',{method:'POST',body:cu,prefer:up});
+if(ups.length)await rest('ratings',{method:'POST',body:ups,prefer:up});
+for(const k of dels)await rest(`ratings?user_id=eq.${q1(u)}&beer_id=eq.${q1(k)}`,{method:'DELETE',prefer:'return=minimal'});
+for(const k of cd)await rest(`custom_beers?user_id=eq.${q1(u)}&key=eq.${q1(k)}`,{method:'DELETE',prefer:'return=minimal'});
+for(const k of ca){const[o,b]=[k.slice(0,k.indexOf('|')),k.slice(k.indexOf('|')+1)];try{await rest('cheers',{method:'POST',body:[{user_id:u,owner_id:o,beer_id:b}],prefer:'resolution=ignore-duplicates,return=minimal'})}catch(e){delete cur.cheers[k];delete me.cheers[k]}}
+for(const k of cr){const i=k.indexOf('|');await rest(`cheers?user_id=eq.${q1(u)}&owner_id=eq.${q1(k.slice(0,i))}&beer_id=eq.${q1(k.slice(i+1))}`,{method:'DELETE',prefer:'return=minimal'})}
+synced=cur;if(ups.length||dels.length)rest('rpc/beer_stats',{method:'POST',body:{}}).then(st=>{stats={};for(const x of st||[])stats[x.beer_id]={v:+x.avg_r,n:+x.n};if(!dlg.open)rerender()}).catch(()=>{})}
+catch(e){if(navigator.onLine!==false)console.warn('synk',e)}finally{sbBusy=false;if(sbAgain){sbAgain=false;sbPush()}}}
+async function sbFriend(id,btn){try{if(isF(id)){if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Ta bort?';return}await rest(`friendships?or=(and(requester.eq.${q1(uid)},addressee.eq.${q1(id)}),and(requester.eq.${q1(id)},addressee.eq.${q1(uid)}))`,{method:'DELETE',prefer:'return=minimal'});toast(who(id)+' är inte längre din vän')}
+else if(outgoing.includes(id)){await rest(`friendships?requester=eq.${q1(uid)}&addressee=eq.${q1(id)}`,{method:'DELETE',prefer:'return=minimal'});toast('Förfrågan återkallad')}
+else if(incoming.includes(id)){await sbAnswer(id,true);return}
+else{await rest('friendships',{method:'POST',body:[{requester:uid,addressee:id}],prefer:'return=minimal'});toast('Vänförfrågan skickad till '+who(id))}
+await sbLoad();if(dlg.open&&dlg.dataset.p===id)openPerson(id);const box=$('#pres');if(box&&box.dataset.q)sbSearch(box.dataset.q)}catch(e){toast(e.message)}}
+async function sbAnswer(id,yes){try{if(yes){await rest(`friendships?requester=eq.${q1(id)}&addressee=eq.${q1(uid)}`,{method:'PATCH',body:{status:'accepted'},prefer:'return=minimal'});toast('Du och '+who(id)+' är nu vänner')}else{await rest(`friendships?requester=eq.${q1(id)}&addressee=eq.${q1(uid)}`,{method:'DELETE',prefer:'return=minimal'});toast('Förfrågan avböjd')}await sbLoad();if(dlg.open&&dlg.dataset.p===id)openPerson(id)}catch(e){toast(e.message)}}
+function sbReqHtml(){return incoming.length?`<section class="sec"><h2>Vänförfrågningar</h2></section><ul class="list">${incoming.map(id=>`<li class="prow"><button class="beer" type="button" data-p="${esc(id)}" style="min-height:64px">${avatar(id)}<span class="bi"><span class="bn">${esc(who(id))}</span><br><span class="bm">Vill bli din vän</span></span></button><button class="fol on" type="button" data-req="${esc(id)}" data-ok="1">Godkänn</button><button class="fol" type="button" data-req="${esc(id)}" data-ok="0" aria-label="Avböj">Nej</button></li>`).join('')}</ul>`:''}
+async function sbSearch(q){const box=$('#pres');if(!box)return;box.dataset.q=q;const c=q.normalize('NFC').replace(/[^\p{L}\p{N}_. -]/gu,'').trim().slice(0,30);if(c.length<2){box.innerHTML='';return}
+try{const pat=q1('*'+c+'*');const r=await rest(`profiles?select=id,username,display_name&or=(username.ilike.${pat},display_name.ilike.${pat})&id=neq.${q1(uid)}&limit=20`);for(const p of r||[])names[p.id]=p.display_name||p.username;
+box.innerHTML=(r||[]).length?r.map(p=>prow(p.id,'@'+esc(p.username))).join(''):'<li class="bm" style="padding:10px 0">Ingen med det namnet. Kontrollera användarnamnet.</li>'}catch(e){box.innerHTML=`<li class="bm" style="padding:10px 0">${esc(e.message)}</li>`}}
+function sbFriendsView(){const M=$('#main');
+if(!sess){M.innerHTML=`<section class="sec"><h2>Vänner</h2><p>Skapa ett konto för att lägga till vänner, se vad de dricker och dela dina betyg med dem. Bara dina vänner ser dina betyg.</p></section>
+<div class="regs"><button class="chip on" type="button" id="tIn">Logga in</button><button class="chip" type="button" id="tUp">Skapa konto</button></div>
+<form class="box" id="authf" autocomplete="on"><div id="upx" hidden><label class="f" for="un">Användarnamn</label><input class="inp" id="un" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" placeholder="t.ex. olkalle"><label class="f" for="dn">Ditt namn (visas för vänner)</label><input class="inp" id="dn" maxlength="40" autocomplete="name"></div>
+<label class="f" for="em">E-post</label><input class="inp" id="em" type="email" autocomplete="email" autocapitalize="none" required><label class="f" for="pw">Lösenord</label><input class="inp" id="pw" type="password" autocomplete="current-password" minlength="6" required>
+<p class="bm" id="aerr" role="alert"></p><div class="acts"><button class="pri" type="submit" id="asub">Logga in</button></div></form>`;
+let mode='in';const setM=m=>{mode=m;$('#tIn').classList.toggle('on',m==='in');$('#tUp').classList.toggle('on',m==='up');$('#upx').hidden=m!=='up';$('#asub').textContent=m==='in'?'Logga in':'Skapa konto';$('#pw').autocomplete=m==='in'?'current-password':'new-password';$('#aerr').textContent=''};
+$('#tIn').onclick=()=>setM('in');$('#tUp').onclick=()=>setM('up');
+$('#authf').addEventListener('submit',async e=>{e.preventDefault();const em=$('#em').value.trim(),pw=$('#pw').value,btn=$('#asub');const un=$('#un').value.trim().toLowerCase(),dn=$('#dn').value.trim();
+if(mode==='up'&&!/^[a-z0-9_.]{3,24}$/.test(un)){$('#aerr').textContent='Användarnamnet ska vara 3–24 tecken: a–z, 0–9, punkt eller understreck.';return}if(mode==='up'&&!dn){$('#aerr').textContent='Skriv ditt namn.';return}
+btn.disabled=true;$('#aerr').textContent='';try{if(mode==='up'){const j=await sbAuth('signup',{email:em,password:pw});if(!j.access_token){$('#aerr').textContent='Kontot är skapat. Bekräfta din e-post via länken du fått och logga sedan in här.';try{localStorage.setItem('olboken_pending',JSON.stringify({un,dn}))}catch(x){}setM('in');return}setSess(j);await rest('profiles',{method:'POST',body:[{id:sess.uid,username:un,display_name:dn}],prefer:'return=minimal'}).catch(x=>{toast(x.message)})}
+else setSess(await sbAuth('token?grant_type=password',{email:em,password:pw}));synced=null;await sbLoad(true);toast(myProf?'Välkommen '+myProf.display_name+'!':'Inloggad')}catch(x){$('#aerr').textContent=x.message}finally{btn.disabled=false}});return}
+if(!myProf){let pend={};try{pend=JSON.parse(localStorage.getItem('olboken_pending')||'{}')||{}}catch(e){}
+M.innerHTML=`<section class="sec"><h2>Välj användarnamn</h2><p>Dina vänner hittar dig med ditt användarnamn.</p></section><form class="box" id="pf"><label class="f" for="un">Användarnamn</label><input class="inp" id="un" autocapitalize="none" autocorrect="off" maxlength="24" value="${esc(pend.un||'')}"><label class="f" for="dn">Ditt namn</label><input class="inp" id="dn" maxlength="40" value="${esc(pend.dn||'')}"><p class="bm" id="aerr" role="alert"></p><div class="acts"><button class="pri" type="submit">Spara</button><button class="del" type="button" id="lo">Logga ut</button></div></form>`;
+$('#lo').onclick=sbLogout;$('#pf').addEventListener('submit',async e=>{e.preventDefault();const un=$('#un').value.trim().toLowerCase(),dn=$('#dn').value.trim();if(!/^[a-z0-9_.]{3,24}$/.test(un)||!dn){$('#aerr').textContent='Användarnamnet ska vara 3–24 tecken (a–z, 0–9, . eller _) och namnet får inte vara tomt.';return}
+try{await rest('profiles',{method:'POST',body:[{id:sess.uid,username:un,display_name:dn}],prefer:'return=minimal'});try{localStorage.removeItem('olboken_pending')}catch(x){}synced=null;await sbLoad(true)}catch(x){$('#aerr').textContent=x.message}});return}
+M.innerHTML=`<section class="sec"><h2>Vänner</h2><p>Sök upp dina vänner med deras användarnamn och skicka en vänförfrågan. När de godkänt ser ni varandras betyg.</p></section>
+<div class="invite"><b>Du är @${esc(myProf.username)}</b><p class="bm" style="margin:4px 0 8px">Ge ditt användarnamn till dina vänner så att de kan hitta dig. De behöver appen och ett eget konto.</p>${WEB?'<div class="acts" style="margin:0 0 8px"><button class="pri" type="button" id="inv">Bjud in en vän</button></div>':''}
+<details><summary class="bm">Konto</summary><div class="acts"><button class="del" type="button" id="lo">Logga ut</button><button class="del" type="button" id="dela">Radera konto</button></div></details></div>
+<input class="search" id="ps" type="search" placeholder="Sök på användarnamn eller namn…" autocomplete="off" autocapitalize="none" aria-label="Sök person"><ul class="list" id="pres"></ul><div id="vbody"></div>`;
+const inv=$('#inv');if(inv)inv.onclick=async()=>{const url=location.href.split('#')[0],text=`Häng med i Ölboken och lägg till mig som vän: @${myProf.username}`;try{if(navigator.share){await navigator.share({title:'Ölboken',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(text+' '+url);toast('Inbjudan kopierad – klistra in den i ett meddelande')}catch(e){toast(url)}};
+$('#lo').onclick=sbLogout;$('#dela').onclick=async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tryck igen: radera allt för alltid';return}try{await rest('rpc/delete_account',{method:'POST',body:{}});sess=null;myProf=null;synced=null;saveAuth();me=norm(null);save();others={};toast('Kontot är raderat');rerender()}catch(x){toast(x.message)}};
+let st;$('#ps').addEventListener('input',e=>{clearTimeout(st);st=setTimeout(()=>sbSearch(e.target.value),300)});
+renderFriends()}
+async function sbLogout(){try{await sbPush()}catch(e){}try{await sbAuth('logout',{},sess?.access_token)}catch(e){}sess=null;myProf=null;synced=null;saveAuth();me=norm(null);others={};incoming=[];outgoing=[];stats={};uid=null;try{localStorage.setItem('olboken',JSON.stringify(me));window.webkit?.messageHandlers?.olboken?.postMessage(JSON.stringify(me))}catch(e){}toast('Utloggad');rerender()}
+if(SB){if(sess){uid=sess.uid;sbLoad(true)}setInterval(()=>{if(sess&&document.visibilityState==='visible'&&!dlg.open)sbLoad()},90000);document.addEventListener('visibilitychange',()=>{if(sess&&document.visibilityState==='visible')sbLoad()});addEventListener('online',()=>{if(sess)sbLoad()})}
+let lastLoad=0;$('#nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href')===location.hash){scrollTo(0,0);if(SB&&sess){lastLoad=Date.now();sbLoad()}}});addEventListener('hashchange',()=>{route();scrollTo(0,0);if(SB&&sess&&Date.now()-lastLoad>4000){lastLoad=Date.now();sbLoad()}});
+route();summary();
+
+/* ---------- Moln: dela betyg mellan enheter och personer ---------- */
+(async()=>{try{if(SB||!window.claude?.use)return;db=await claude.use('db');user=await claude.use('user');if(!db||!user)return;uid=await user.id();if(!uid){db=null;return}
+const local=norm(me);let first=true;
+const timer=setTimeout(()=>{if(first){const s=$('#sync');if(s)s.textContent='Kan inte nå molnet just nu – betygen sparas lokalt tills vidare.'}},10000);
+db.collection('reviews').onSnapshot(async snap=>{const o={};snap.docs.forEach(d=>{if(d.exists)o[d.id]=d.data()});
+if(!snap.metadata.fromCache)clearTimeout(timer);
+const mine=o[uid];
+if(first&&!snap.metadata.fromCache){first=false;const remote=norm(mine);
+for(const[k,v]of Object.entries(local.items))if(!remote.items[k]||(+v.t||0)>(+remote.items[k].t||0))remote.items[k]=v;for(const[k,v]of Object.entries(local.custom))if(!remote.custom[k])remote.custom[k]=v;
+for(const x of local.friends)if(!remote.friends.includes(x))remote.friends.push(x);for(const k of Object.keys(local.cheers))remote.cheers[k]=1;
+for(const k of Object.keys(remote.items))if(k.startsWith('u-me-')){remote.items['u-'+uid+k.slice(4)]=remote.items[k];delete remote.items[k]}
+const changed=JSON.stringify(remote)!==JSON.stringify(norm(mine));me=remote;if(changed)save()}
+else if(!first&&ok(mine)&&!writing&&!snap.metadata.hasPendingWrites)me=norm(mine);
+others={};for(const[k,v]of Object.entries(o))if(k!==uid)others[k]=norm(v);const ids=[...new Set([...Object.keys(others),...me.friends])].filter(k=>k!==uid);
+if(ids.length){try{const ps=await user.profiles(ids);for(const id of ids)names[id]=(ps&&ps[id]&&ps[id].name)||'Någon'}catch(e){}}
+if(!dlg.open)rerender();else summary();syncLine()},e=>{clearTimeout(timer);const s=$('#sync');if(s)s.textContent='Molnet är inte tillgängligt – betygen sparas lokalt.'})}catch(e){db=null}})();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>

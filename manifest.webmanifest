@@ -1,0 +1,16 @@
+{
+  "name": "Ölboken",
+  "short_name": "Ölboken",
+  "description": "Betygsätt världens öl och se vad dina vänner dricker.",
+  "lang": "sv",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f0a81c",
+  "theme_color": "#f0a81c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
