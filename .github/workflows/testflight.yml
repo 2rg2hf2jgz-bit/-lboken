@@ -1,0 +1,118 @@
+# Bygger Ölboken på en Mac hos GitHub och laddar upp den till TestFlight.
+# Körs när du trycker "Run workflow" under fliken Actions, eller när något i ios/ ändras på main.
+# Inställningar (Settings › Secrets and variables › Actions), se ios/TESTFLIGHT.md:
+#   Secrets:   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, SUPABASE_KEY
+#   Variables: APPLE_TEAM_ID, BUNDLE_ID, SUPABASE_URL
+name: TestFlight
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/testflight.yml"
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      BUNDLE_ID: ${{ vars.BUNDLE_ID }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Välj senaste Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Kontrollera inställningar
+        run: |
+          missing=0
+          for v in APPLE_TEAM_ID BUNDLE_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!v}" ]; then echo "::error::Saknar inställningen $v – se ios/TESTFLIGHT.md"; missing=1; fi
+          done
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "::warning::SUPABASE_URL/SUPABASE_KEY saknas – appen byggs utan vänfunktion."
+          fi
+          xcodebuild -version
+          exit $missing
+
+      - name: Lägg in serverns adress
+        if: env.SUPABASE_URL != '' && env.SUPABASE_KEY != ''
+        run: |
+          case "$SUPABASE_URL" in https://*) ;; *) echo "::error::SUPABASE_URL ska börja med https://"; exit 1;; esac
+          python3 - <<'PY'
+          import json, os
+          url = json.dumps(os.environ["SUPABASE_URL"].strip())
+          key = json.dumps(os.environ["SUPABASE_KEY"].strip())
+          open("ios/Olboken/Config.swift", "w").write(
+              "import Foundation\n\nenum Config {\n"
+              f"    static let supabaseURL = {url}\n"
+              f"    static let supabaseKey = {key}\n}}\n")
+          PY
+
+      - name: Förbered App Store Connect-nyckel
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+          /usr/libexec/PlistBuddy -c "Add :teamID string $APPLE_TEAM_ID" ios/ExportOptions.plist
+
+      - name: Bygg och arkivera
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project Olboken.xcodeproj \
+            -scheme Olboken \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Olboken.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGN_STYLE=Automatic | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|warning: .*sign|\*\* ARCHIVE" || true
+          test -d "$RUNNER_TEMP/Olboken.xcarchive" || { tail -80 "$RUNNER_TEMP/archive.log"; exit 1; }
+
+      - name: Ladda upp till TestFlight
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Olboken.xcarchive" \
+            -exportOptionsPlist ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/export.log" | tail -40
+          echo "### Bygge $BUILD_NUMBER är uppladdat" >> "$GITHUB_STEP_SUMMARY"
+          echo "Det dyker upp i App Store Connect › TestFlight inom 5–30 minuter." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Spara loggar
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcode-loggar
+          path: ${{ runner.temp }}/*.log
+          if-no-files-found: ignore
+
+      - name: Städa bort nyckeln
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
