@@ -12,7 +12,7 @@ Appen behöver en webbadress. Den får den gratis via GitHub Pages och publicera
    bara publika repon. Koden blir synlig för andra, men inte era betyg.
 3. I repot: **Settings › Pages › Build and deployment › Source** → välj **GitHub Actions**.
 4. Fliken **Actions › Webbapp › Run workflow**. Efter ungefär en minut blir den grön och visar
-   länken, t.ex. `https://dittnamn.github.io/olboken/`.
+   länken, t.ex. `https://2rg2hf2jgz-bit.github.io/-lboken/`.
 
 ## 2. Installera på iPhonen
 
