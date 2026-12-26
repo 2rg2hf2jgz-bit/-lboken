@@ -1,4 +1,4 @@
-# Publicerar Ölboken som gratis webbapp på GitHub Pages.
+# Publicerar Ölboken som gratis webbapp på GitHub Pages (grenen gh-pages).
 # Körs vid varje push till main och när du trycker "Run workflow" under Actions.
 # Vänfunktion (valfritt): Settings › Secrets and variables › Actions ›
 #   Variables: SUPABASE_URL   Secrets: SUPABASE_KEY
@@ -10,9 +10,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
@@ -21,9 +19,6 @@ concurrency:
 jobs:
   publicera:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Bygg webbappen
@@ -31,11 +26,15 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
         run: python3 scripts/build-web.py
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-      - id: deploy
-        uses: actions/deploy-pages@v4
-      - name: Länk
-        run: echo "### Ölboken finns på ${{ steps.deploy.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Lägg upp på grenen gh-pages
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd dist
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Webbapp från $GITHUB_SHA"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+          owner="${GITHUB_REPOSITORY%%/*}"; name="${GITHUB_REPOSITORY#*/}"
+          echo "### Ölboken: https://${owner,,}.github.io/${name}/" >> "$GITHUB_STEP_SUMMARY"
+          echo "Syns sidan inte efter ett par minuter: Settings › Pages › Source: Deploy from a branch › gh-pages › / (root) › Save." >> "$GITHUB_STEP_SUMMARY"

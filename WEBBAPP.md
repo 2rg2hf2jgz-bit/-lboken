@@ -10,9 +10,10 @@ Appen behöver en webbadress. Den får den gratis via GitHub Pages och publicera
 1. Skapa ett gratis konto på **github.com** om du inte har ett.
 2. Lägg upp projektet i ett repo som heter `olboken`. Välj **Public**: gratis-GitHub publicerar
    bara publika repon. Koden blir synlig för andra, men inte era betyg.
-3. I repot: **Settings › Pages › Build and deployment › Source** → välj **GitHub Actions**.
-4. Fliken **Actions › Webbapp › Run workflow**. Efter ungefär en minut blir den grön och visar
+3. Fliken **Actions › Webbapp › Run workflow**. Efter ungefär en minut blir den grön och visar
    länken, t.ex. `https://2rg2hf2jgz-bit.github.io/-lboken/`.
+4. Syns sidan inte efter ett par minuter: **Settings › Pages › Source: Deploy from a branch**,
+   välj grenen **gh-pages** och mappen **/ (root)**, tryck **Save**.
 
 ## 2. Installera på iPhonen
 
