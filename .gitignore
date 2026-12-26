@@ -4,3 +4,4 @@ xcuserdata/
 *.p8
 build/
 DerivedData/
+dist/
